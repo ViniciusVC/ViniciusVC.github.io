@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Quebra-cabeça 8x6</title>
+  <style>
+    :root {
+      --cols: 8;
+      --rows: 6;
+      --size: 64px;  /* tamanho de cada bloco */
+      --gap: 8px;
+      --bg: #121417;
+      --tile-bg: linear-gradient(180deg, #2b6eff, #1f47c4);
+      --tile-border: #0f2b7a;
+      --tile-hover: #90b4ff;
+      --accent: #3ddc97;
+      --danger: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: #e9edf1;
+    }
+
+    .app {
+      width: calc(var(--cols) * var(--size) + (var(--cols) - 1) * var(--gap));
+    }
+
+    h1 {
+      text-align: center;
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .toolbar .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      color: #0b1220;
+      background: var(--accent);
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+
+    .status {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), var(--size));
+      grid-auto-rows: var(--size);
+      gap: var(--gap);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .tile {
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      background: var(--tile-bg);
+      border: 2px solid var(--tile-border);
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      cursor: grab;
+    }
+    .tile:active { cursor: grabbing; }
+    .tile.over {
+      outline: 2px dashed var(--tile-hover);
+      outline-offset: -4px;
+      filter: brightness(1.15);
+    }
+    .tile.selected {
+      outline: 3px solid var(--tile-hover);
+      outline-offset: -3px;
+    }
+
+    .win {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #15311a;
+      border: 1px solid #204a2a;
+      border-radius: 8px;
+      color: #a6ffc9;
+      display: none;
+    }
+    .win.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Quebra-cabeça 8×6 Numeros</h1>
+
+    <div class="toolbar">
+      <button class="btn" id="btnStart">Iniciar</button>
+      <div class="status" id="status">Arraste um bloco sobre outro para trocar.</div>
+    </div>
+
+    <div class="board" id="board"></div>
+    <div class="win" id="winMsg">Inicie o jogo.</div>
+  </div>
+
+  <script>
+    // ---------- Estado do jogo ----------
+    const COLS = 8;
+    const ROWS = 6;
+    const TOTAL = COLS * ROWS;
+
+    let boardState = Array.from({ length: TOTAL }, (_, i) => i + 1); // [1..48]
+    let selectedIndex = null; // para fallback por clique (mobile)
+
+    const boardEl  = document.getElementById('board'); // Tabuleiro onde serao criada as pecas.
+    const btnStart = document.getElementById('btnStart'); // Botao de iniciar.
+    const statusEl = document.getElementById('status'); // Texto informativo
+    const winMsgEl = document.getElementById('winMsg'); // Div de mensagem "Ganhou"
+
+    // ---------- Utilidades ----------
+    function fisherYatesShuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function isSorted(arr) {
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] !== i + 1) return false;
+      }
+      return true;
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      
+      //winMsgEl.classList.toggle('show', isSorted(boardState));
+      if (isSorted(boardState)) { // tabuleiro esta em ordem crescente?
+        winMsgEl.classList.add('show');    // Mostrar apareça.
+      } else {
+        winMsgEl.classList.remove('show'); // Esconder mensagem.
+      }
+
+      // Criar pecas do tabuleiro
+      boardState.forEach((value, idx) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        tile.textContent = value;
+        tile.setAttribute('draggable', 'true');
+        tile.dataset.index = idx;
+
+        // --- Drag & Drop (desktop) ---
+        tile.addEventListener('dragstart', onDragStart);
+        tile.addEventListener('dragover', onDragOver);
+        tile.addEventListener('dragleave', onDragLeave);
+        tile.addEventListener('drop', onDrop);
+        tile.addEventListener('dragend', onDragEnd);
+
+        // --- Fallback por clique (mobile / ambientes sem drag) ---
+        tile.addEventListener('pointerdown', onPointerDown);
+
+        boardEl.appendChild(tile);
+      });
+    }
+
+    // ---------- Drag & Drop ----------
+    function onDragStart(e) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', e.currentTarget.dataset.index);
+      e.currentTarget.classList.add('selected');
+    }
+
+    function onDragOver(e) {
+      e.preventDefault(); // necessário para permitir drop
+      e.dataTransfer.dropEffect = 'move';
+      e.currentTarget.classList.add('over');
+    }
+
+    function onDragLeave(e) {
+      e.currentTarget.classList.remove('over');
+    }
+
+    function onDrop(e) {
+      e.preventDefault();
+      const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
+      const to   = parseInt(e.currentTarget.dataset.index, 10);
+      if (Number.isInteger(from) && Number.isInteger(to) && from !== to) {
+        swap(from, to);
+      }
+      e.currentTarget.classList.remove('over');
+    }
+
+    function onDragEnd(e) {
+      document.querySelectorAll('.tile.selected').forEach(t => t.classList.remove('selected'));
+    }
+
+    // ---------- Fallback por clique ----------
+    function onPointerDown(e) {
+      const idx = parseInt(e.currentTarget.dataset.index, 10);
+      const prev = selectedIndex;
+      
+      
+      // Se nao ha selecao, seleciona o primeiro
+      if (prev === null) {
+        selectedIndex = idx;
+        e.currentTarget.classList.add('selected');
+        statusEl.textContent = 'escolheu '+selectedIndex+'. Selecione outro bloco para trocar.';
+        return;
+      }s
+
+      // Se ja havia selecao, troca e limpa estado
+      if (prev !== idx) {
+        swap(prev, idx);
+      }
+      
+      document.querySelectorAll('.tile.selected').forEach(t => t.classList.remove('selected'));
+      statusEl.textContent = 'Arraste um bloco sobre outro para trocar.';
+    }
+
+    // ---------- Operações ----------
+    function swap(i, j) {
+      selectedIndex = null;
+      [boardState[i], boardState[j]] = [boardState[j], boardState[i]];
+      alert("teste:"+i+","+j)
+      render();
+      // isSorted() verifica se um conjunto de dados, ja esta na ordem correta.
+      if (isSorted(boardState)) {
+        winMsgEl.classList.add('show'); // Mostrar div winMsg
+        statusEl.textContent = '🎉 Parabéns! Clique em Iniciar para embaralhar novamente.';
+      }
+    }
+
+    function start() {
+      fisherYatesShuffle(boardState);
+      // Evita começar já resolvido (raro, mas possível)
+      if (isSorted(boardState)) start();
+      selectedIndex = null;
+      statusEl.textContent = 'Arraste um bloco sobre outro para trocar.';
+      render();
+    }
+
+    // ---------- Init ----------
+    btnStart.addEventListener('click', start);
+    render(); // começa em ordem
+  </script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+//Garanta que a imagem grande tenha exatamente COLS * TILE_CSS_SIZE por ROWS * TILE_CSS_SIZE (no exemplo: 512×384).
+//O uso de devicePixelRatio deixa o canvas nítido em telas retina.
+//Como cada tile redesenha sua fatia a cada render(), não é necessário gerenciar <img> por tile.
+
+
+
+<style>
+  :root {
+    --cols: 8;
+    --rows: 6;
+    --size: 64px;  /* tamanho do tile no CSS */
+    --gap: 8px;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), var(--size));
+    grid-auto-rows: var(--size);
+    gap: var(--gap);
+    user-select: none;
+    touch-action: manipulation;
+  }
+
+  .tile {
+    width: var(--size);
+    height: var(--size);
+    border-radius: 8px;
+    border: 2px solid #0f2b7a;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    cursor: grab;
+    display: grid;
+    place-items: center;
+    background: #0c1a33; /* fundo neutro */
+    overflow: hidden;
+  }
+
+  .tile.over { outline: 2px dashed #90b4ff; outline-offset: -4px; }
+  .tile.selected { outline: 3px solid #90b4ff; outline-offset: -3px; }
+</style>
+
+<script>
+  const COLS = 8;
+  const ROWS = 6;
+  const TILE_CSS_SIZE = 64;   // tamanho visual no CSS (px)
+  const TOTAL = COLS * ROWS;
+
+  // Estado do jogo: valores 1..48
+  let boardState = Array.from({ length: TOTAL }, (_, i) => i + 1);
+  let selectedIndex = null;
+
+  const boardEl  = document.getElementById('board');
+  const btnStart = document.getElementById('btnStart');
+  const statusEl = document.getElementById('status');
+  const winMsgEl = document.getElementById('winMsg');
+
+  // Carrega a imagem grande (largura = COLS*TILE_CSS_SIZE; altura = ROWS*TILE_CSS_SIZE)
+  const bigImage = new Image();
+  bigImage.src = 'imgs/picture_512x384.jpg'; // troque pelo seu arquivo 512x384
+  bigImage.onload = () => render();           // só renderiza quando carregar
+
+  function fisherYatesShuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function isSorted(arr) {
+    for (let i = 0; i < arr.length; i++) if (arr[i] !== i + 1) return false;
+    return true;
+  }
+
+  // Suporte a alta densidade (retina): escala interna do canvas
+  function createHiDPICanvas(width, height) {
+    const dpr = window.devicePixelRatio || 1;     // escala interna
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    canvas.style.width = `${width}px`;
+    canvas.style.height = `${height}px`;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);      // aplica escala
+    return { canvas, ctx, dpr };
+  }
+
+  function drawTileCanvas(ctx, value) {
+    // value (1..48) → fatia correta da imagem
+    const col = (value - 1) % COLS;
+    const row = Math.floor((value - 1) / COLS);
+
+    const sx = col * TILE_CSS_SIZE;  // origem na imagem (x)
+    const sy = row * TILE_CSS_SIZE;  // origem na imagem (y)
+    const sw = TILE_CSS_SIZE;
+    const sh = TILE_CSS_SIZE;
+
+    // desenha a fatia no canvas do tile
+    ctx.clearRect(0, 0, TILE_CSS_SIZE, TILE_CSS_SIZE);
+    ctx.drawImage(bigImage, sx, sy, sw, sh, 0, 0, TILE_CSS_SIZE, TILE_CSS_SIZE);
+  }
+
+  function render() {
+    // aguarda imagem
+    if (!bigImage.complete) return;
+
+    boardEl.innerHTML = '';
+    winMsgEl.classList.toggle('show', isSorted(boardState));
+
+    boardState.forEach((value, idx) => {
+      const tile = document.createElement('div');
+      tile.className = 'tile';
+      tile.setAttribute('draggable', 'true');
+      tile.dataset.index = idx;
+
+      // cria canvas dentro do tile e desenha a fatia
+      const { canvas, ctx } = createHiDPICanvas(TILE_CSS_SIZE, TILE_CSS_SIZE);
+      drawTileCanvas(ctx, value);
+      tile.appendChild(canvas);
+
+      // Eventos (drag & drop + clique)
+      tile.addEventListener('dragstart', onDragStart);
+      tile.addEventListener('dragover', onDragOver);
+      tile.addEventListener('dragleave', onDragLeave);
+      tile.addEventListener('drop', onDrop);
+      tile.addEventListener('dragend', onDragEnd);
+      tile.addEventListener('pointerdown', onPointerDown);
+
+      boardEl.appendChild(tile);
+    });
+  }
+
+  function onDragStart(e) {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', e.currentTarget.dataset.index);
+    e.currentTarget.classList.add('selected');
+  }
+  function onDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('over'); }
+  function onDragLeave(e) { e.currentTarget.classList.remove('over'); }
+  function onDrop(e) {
+    e.preventDefault();
+    const from = parseInt(e.dataTransfer.getData('text/plain'), 10);
+    const to   = parseInt(e.currentTarget.dataset.index, 10);
+    if (Number.isInteger(from) && Number.isInteger(to) && from !== to) swap(from, to);
+    e.currentTarget.classList.remove('over');
+  }
+  function onDragEnd(e) { document.querySelectorAll('.tile.selected').forEach(t => t.classList.remove('selected')); }
+
+  function onPointerDown(e) {
+    const idx = parseInt(e.currentTarget.dataset.index, 10);
+    const prev = selectedIndex;
+    if (prev === null) {
+      selectedIndex = idx;
+      e.currentTarget.classList.add('selected');
+      statusEl.textContent = 'Selecione outro bloco para trocar.';
+      return;
+    }
+    if (prev !== idx) swap(prev, idx);
+    selectedIndex = null;
+    document.querySelectorAll('.tile.selected').forEach(t => t.classList.remove('selected'));
+    statusEl.textContent = 'Arraste um bloco sobre outro para trocar.';
+  }
+
+  function swap(i, j) {
+    [boardState[i], boardState[j]] = [boardState[j], boardState[i]];
+    render();
+    if (isSorted(boardState)) {
+      winMsgEl.classList.add('show');
+      statusEl.textContent = 'Parabéns! Clique em Iniciar para embaralhar novamente.';
+    }
+  }
+
+  function start() {
+    fisherYatesShuffle(boardState);
+    if (isSorted(boardState)) start(); // evita começar resolvido
+    selectedIndex = null;
+    statusEl.textContent = 'Arraste um bloco sobre outro para trocar.';
+    render();
+  }
+
+  btnStart.addEventListener('click', start);
+  // Render inicial (em ordem) quando imagem carregar
+</script>
