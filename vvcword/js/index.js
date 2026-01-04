@@ -302,7 +302,7 @@ function animaUmPersonagem(tempL, tempC) {
 	}
 	//if (faseAtual[camadaAtual][tempL][tempC][2] == 3) {
 	if (RegraTIPO(faseAtual[camadaAtual][tempL][tempC][0])=="inimigo"){
-		console.log("Anima inimigo");
+		//console.log("Anima inimigo");
 		let retornoAnima = listObjEmCena[faseAtual[camadaAtual][tempL][tempC][1]].anima(casaAtual);
 		if (retornoAnima[0] == "EnergiaPlayer") {
 			if(retornoAnima[1]<0){
@@ -449,11 +449,15 @@ function init(NumFase, tempdebug) {
 	arma.pegaArma(3); // Inicia com arma 3 (Metralhadora giratoria).
 	material = initMaterial(THREE, stnUrlImg); // Iniciar materiais usando lista de imagens.
 
-	const  tempGeoRacha = new THREE.BoxGeometry(pixel + 2, pixel + 10, pixel+2); // Parede
+	const  tempGeoRacha = new THREE.BoxGeometry(pixel + 2, pixel + 10, pixel+2); // Bloco para rachadura e sangue.
+	
+	// criandos Blocos de rachadura
 	for (let i = 0; i < 4; i++) {
 		listRachaduras[i] = new THREE.Mesh(tempGeoRacha, material.rachadura);		
 		scene.add(listRachaduras[i]);
 	}
+
+	// criandos Blocos de sangue
 	for (let i = 0; i < 4; i++) {
 		listSangues[i] = new THREE.Mesh(tempGeoRacha, material.sangue);		
 		scene.add(listSangues[i]);
@@ -567,10 +571,8 @@ function init(NumFase, tempdebug) {
 }
 
 
-
-
 function codigodetiro() { // CODIGO DE TIRO
-	console.log("codigodetiro()");
+	//console.log("codigodetiro()");
 	if(arma.atirou()){
 		gameInterface.claraoTiro();
 		mouseVector = new THREE.Vector2();

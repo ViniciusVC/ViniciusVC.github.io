@@ -93,8 +93,12 @@ function criaInterface(tempLargura,tempAltura) {
 
             // Desenhar arma:
             const imgArma = new Image();
-            imgArma.src = tempImgArma;
-            this.ctx.drawImage(imgArma, (this.largura/2)-(this.tamanhoArma/2),this.altura-this.tamanhoArma, this.tamanhoArma, this.tamanhoArma); // (imagem, x, y, largura, altura)
+            console.log("tempImgArma==>"+tempImgArma);
+            if(tempImgArma){
+                imgArma.src = tempImgArma;
+                this.ctx.drawImage(imgArma, (this.largura/2)-(this.tamanhoArma/2),this.altura-this.tamanhoArma, this.tamanhoArma, this.tamanhoArma); // (imagem, x, y, largura, altura)
+            }
+            
 
         },
         atingido: function(){

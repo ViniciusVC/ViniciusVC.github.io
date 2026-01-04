@@ -21,7 +21,7 @@ function initMaterial(THREE, stnUrlImg) {
 	const loader = new THREE.TextureLoader();
 
 	let urlImgrachaduraCor = loader.load("img/interface/rachadura_cor.png");
-	let urlImgrachaduraMascara = loader.load("img/interface/rachadura_Mascara.png");
+	let urlImgrachaduraMascara = loader.load("img/interface/rachadura_mascara.png");
 	material.rachadura = aplicaMatTransparenteBox(urlImgrachaduraMascara, urlImgrachaduraCor, THREE);
 
 	let urlImgSangueCor = loader.load("img/interface/sangue_cor.png");

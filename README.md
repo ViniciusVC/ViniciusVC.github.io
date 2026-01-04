@@ -23,6 +23,9 @@ https://github.com/ViniciusVC/ViniciusVC.github.io
 ├── 📂 /mikeygodot
 │   (teste godot web - Não esta funcioanndo) 
 │
+├── 📂 /minimario
+│   (Jogo com CSS) 
+│   
 ├── 📂 /nave
 │   (Game - JS)
 │   https://vvcestudio.com.br/pt/game/nave
@@ -33,6 +36,10 @@ https://github.com/ViniciusVC/ViniciusVC.github.io
 ├── 📂 /pokemon
 │   (React - PokeAPI )
 │   https://vvcestudio.com.br/pt/play/pokemon
+│
+├── 📂 /quebracabeca
+│   (Game - JS )
+│   https://vvcestudio.com.br/pt/play/quebracabeca
 │
 ├── 📂 /sereia
 │   (Game 2D - JS)
@@ -45,7 +52,17 @@ https://github.com/ViniciusVC/ViniciusVC.github.io
 ├── 📂 /straymariner
 │   (Game piratinha 2D - JS)
 │   https://vvcestudio.com.br/pt/play/straymariner
+│
+├── 📂 /vvcword
+│   (Game 3D - JS)
+│   https://vvcestudio.com.br/pt/play/vvcword
+│
 ├── 📂 /pointerlocktest
     (Teste Game 3D - JS)
-
+    
 ```
+
+## Para rodar:
+> python3 -m http.server 8000
+ou
+> npx http-server -c-1

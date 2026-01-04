@@ -109,7 +109,7 @@ const stnUrlImgWolf = {
 		'img/decoracao_quebrada/wolf/twolfsprite29.png', // caveira pendurada (cenario)
 		'img/decoracao_quebrada/wolf/twolfsprite30.png', // agua (cenario)
 		'img/decoracao_quebrada/wolf/twolfsprite31.png', // sangue (cenario)
-		'img/decoracao_quebrada/wolf/twolfsprite32.png', // Vida (cenario)
+		//'img/decoracao_quebrada/wolf/twolfsprite32.png', // Vida (cenario)
 		'img/decoracao_quebrada/wolf/twolfsprite34.png', // pote (cenario)
 		'img/decoracao_quebrada/wolf/twolfsprite35.png', // gaiola com caveira (cenario)
 		'img/decoracao_quebrada/wolf/twolfsprite37.png', // Planta (cenario)
