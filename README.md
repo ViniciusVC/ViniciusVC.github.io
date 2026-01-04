@@ -1,12 +1,15 @@
 # ViniciusVC.github.io
 Repositório GitHub Pages ViniciusVC.
 
+Coleção de pequenos jogos e demos em JS/HTML para o GitHub Pages e testes locais.
+
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black) 
 
-
 ## GitHub : 
-
 https://github.com/ViniciusVC/ViniciusVC.github.io
+
+## Site : 
+https://viniciusvc.github.io/
 
 
 ## Projetos:
@@ -21,7 +24,7 @@ https://github.com/ViniciusVC/ViniciusVC.github.io
 │   https://vvcestudio.com.br/pt/play/mechastrology
 │
 ├── 📂 /mikeygodot
-│   (teste godot web - Não esta funcioanndo) 
+│   (teste godot web - Exportação do Godot (com problemas).) 
 │
 ├── 📂 /minimario
 │   (Jogo com CSS) 
@@ -62,7 +65,11 @@ https://github.com/ViniciusVC/ViniciusVC.github.io
     
 ```
 
+
 ## Para rodar:
+
 > python3 -m http.server 8000
+
 ou
+
 > npx http-server -c-1
