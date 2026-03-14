@@ -1,0 +1,1 @@
+BSP (Binary Space Partitioning) é uma técnica de renderização 3D usada para organizar e dividir cenários (mapas) em polígonos convexos, formando uma árvore binária. Ela otimiza a performance em jogos, permitindo desenhar apenas o que está visível e determinar rapidamente a ordem dos objetos (frente para trás). 

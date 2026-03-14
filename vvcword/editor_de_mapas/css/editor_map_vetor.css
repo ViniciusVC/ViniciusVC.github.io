@@ -1,0 +1,181 @@
+ :root {
+    --bg: #0f172a;
+    --panel: #111827;
+    --panel-2: #1f2937;
+    --text: #e5e7eb;
+    --accent: #22d3ee;
+    --accent-2: #4f46e5;
+    --danger: #ef4444;
+    --muted: #9ca3af;
+    --point: #fbbf24; /* amarelo p/ pontos "soltos" */
+    --amber: #f59e0b; /* destaque para desagrupar */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .sidebar {
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border-right: 1px solid #0b1220;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .title { font-weight: 700; margin-bottom: 8px; }
+  .btn {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0b1220;
+    color: var(--text);
+    border: 1px solid #0e1a2f;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:hover { border-color: #1d2b4a; }
+  .btn.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px #134e4a55 inset;
+  }
+  .btn.danger.active, .btn.danger:hover { border-color: var(--danger); }
+  .tag {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    background: #0e1628;
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 1px solid #132448;
+  }
+  /*
+    #telaprincipal{
+      background: radial-gradient(1200px 800px at 60% -20%, #1a2b50 0%, #0b1325 50%, #070c18 100%);
+    } 
+  */
+  .canvas-wrap {
+    position: relative;
+    overflow: hidden;
+  }
+
+  svg#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    user-select: none;
+    touch-action: none;
+  }
+
+  /* Linhas (cor definida inline) */
+  line[data-kind="line"] {
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: visiblePainted;
+  }
+  /* Pontos (círculos) */
+  circle[data-kind="point"] {
+    r: 4;
+    fill: var(--point);
+    stroke: #1f2937;
+    stroke-width: 1.5;
+    pointer-events: visiblePainted;
+  }
+
+  /* Realces de hover */
+  line[data-kind="line"].hover-delete { stroke: var(--danger) !important; }
+  line[data-kind="line"].hover-group  { stroke: var(--accent-2) !important; }
+  line[data-kind="line"].hover-ungroup{ stroke: var(--amber) !important; }
+  .hover-info { filter: drop-shadow(0 0 6px #22d3eeaa); }
+  circle[data-kind="point"].hover-delete { stroke: var(--danger) !important; }
+
+  /* Overlay (compartilhado) */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: #00000088;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .overlay.open { display: flex; }
+  .dialog {
+    width: min(880px, 92vw);
+    max-height: 80vh;                 /* limita a altura total */
+    display: flex;
+    flex-direction: column;
+    background: #0b1220;
+    border: 1px solid #172036;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 20px 70px #00000088, inset 0 1px 0 #1a2540;
+  }
+  .dialog-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .dialog-title { font-weight: 700; }
+  .dialog-msg {
+    border: 1px dashed #223155;
+    background: #0a142a;
+    color: #c7d2fe;
+    padding: 12px;
+    border-radius: 8px;
+    white-space: pre;
+    overflow: auto;                  /* ✅ barra de rolagem */
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    display: none;
+    flex: 1 1 auto;                  /* cresce dentro do dialog */
+    min-height: 160px;
+  }
+  .dialog-info { display: none; }
+  .info-row { margin: 8px 0; color: #cbd5e1; font-size: 14px; }
+  .info-label { color: #93a0b8; }
+  .info-note {
+    width: 100%;
+    /* min-height: 90px; */
+    background: #0a142a;
+    color: #e5e7eb;
+    border: 1px solid #223155;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .dialog-actions {
+    margin-top: 12px;
+    display: flex; gap: 8px; justify-content: flex-end;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid #223155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+
+  .footer-hint {
+    position: absolute;
+    bottom: 10px; left: 236px;
+    color: #93a0b8;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: .8;
+  }

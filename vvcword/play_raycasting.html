@@ -1,0 +1,57 @@
+Escblo<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link type="text/css" rel="stylesheet" href="./raycasting/css/estilo.css" />
+	<link type="text/css" rel="stylesheet" href="./raycasting/css/estiloControlesPC.css" />
+	<title>VVCWord - Raycasting</title>
+	<meta name="description" content="Estudo de jogo 3D com JavaScript">
+	<meta name="keywords" content="games, js, 3D, retro, Raycasting">
+	<link rel="canonical" href="http://vvcestudio.com.br/pt/games">
+	<link rel="alternate" hreflang="en-US" href="http://vvcestudio.com.br/en/games">
+</head>
+
+<body>
+	<!-- 
+	MP3 (.mp3): O formato mais amplamente suportado e compatível com praticamente todos os navegadores.
+	WAV (.wav): Formato de áudio sem compressão, geralmente de alta qualidade e com suporte nativo.
+	OGG (.ogg ou .oga): Formato de código aberto, com bom suporte em navegadores como Chrome, Firefox e Opera.
+	AAC/MP4 (.mp4, .m4a): Formatos comuns, com forte suporte, especialmente em ambientes Apple (Safari).
+	WebM (.webm): Formato focado na web, com suporte em navegadores baseados em Chromium.
+	-->
+   	<audio id="idAudioAmbiente" src="./sons/wolfenstein_start.m4a">
+		ERRO : Seu navegador nao suporta o elemento <code>audio</code>.
+	</audio>
+	<audio id="idAudioFX" src="./sons/wolfenstein_start.m4a">
+		ERRO : Seu navegador nao suporta o elemento <code>audio</code>.
+	</audio>
+	<script type="module" src="./raycasting/js/play.js"></script>
+	<div class="divControles">
+
+		<div id="DivCanvasID">
+			<canvas id="game" width="320" height="200"></canvas>
+		</div>
+	    <div id="overlay">
+			<div class="icon-button" id="lockBtn" title="Clique para capturar o mouse">
+				<div class="mouse-icon">🖱️</div>
+			</div>
+			<div class="hint">
+				Clique no mouse para iniciar.<br />
+				Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para andar •<br/>
+				<kbd>Q</kbd><kbd>E</kbd> para olhar para os lados •<br/> 
+				<kbd>Esc</kbd> para sair
+			</div>
+	    </div>
+
+ 		<div id="stats"></div>
+		<div class="justific controles"></div>
+		<div class="justific dados">
+		</div>
+	</div>
+
+	<div id="DivIntro" class="divControles">
+		<h1>VVCWord com Raycasting</h1><br />
+	<div>
+</body>
+</html>

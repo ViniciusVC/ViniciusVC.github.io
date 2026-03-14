@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link type="text/css" rel="stylesheet" href="./editor_de_mapas/css/editor_map_vetor.css" />
+  <title>Editor de Mapa Vetorial</title>
+  <meta name="description" content="Editor de fases para game. Estudo de jogo com JavaScript">
+	<meta name="keywords" content="games, js, FPS, retro, Raycasting, BSP">
+	<link rel="canonical" href="http://vvcestudio.com.br/pt/games">
+	<link rel="alternate" hreflang="en-US" href="http://vvcestudio.com.br/en/games">
+</head>
+
+<body>
+  <div class="app">
+    <aside class="sidebar" onclick="event.stopPropagation()">
+      <div class="title">Editor Mapa Vetorial</div>
+
+      <!-- Incluir item (ponto) -->
+      <button id="btnAddPoint" class="btn" title="Criar ponto (um clique na tela)">
+        ➕ Incluir item 
+      </button>
+
+      <!-- Desenhar linha -->
+      <button id="btnDraw" class="btn" title="Desenhar linha (2 cliques: início e fim)">
+        ✏️ Desenhar linha 
+      </button>
+
+      <!-- Agrupar linhas (cria novo grupo a cada clique no botão) -->
+      <button id="btnGroup" class="btn" title="Criar uma sala">
+        🧩 Agrupar linhas 
+      </button>
+
+      <!-- ✅ Novo: Desagrupar linhas -->
+      <button id="btnUngroup" class="btn" title="Desagrupar (clique em linhas que estão dentro de um grupo)">
+        🧩❌ Desagrupar linhas 
+      </button>
+
+      <!-- Apagar item (ponto ou linha) -->
+      <button id="btnEraseItem" class="btn danger" title="Apagar item (ponto ou linha)">
+        🧽 Apagar item 
+      </button>
+
+      <!-- Informação (ID, coords e nota) -->
+      <button id="btnInfo" class="btn" title="Clique em um item para ver ID, coordenadas e nota">
+        ℹ️ Informação 
+      </button>
+
+      <!-- Imprimir código (JSON) -->
+      <button id="btnPrintJson" class="btn" title="Mostrar JSON com grupos, linhas e pontos (inclui notas)">
+        🖨️ Imprimir JSON
+      </button>
+
+      <!-- Imprimir código (JSON) -->
+      <button id="btnPrintMap" class="btn" title="Mostrar codigo, paredes e portais">
+        🖨️ Imprimir código
+      </button>
+
+      <!-- Imagem para Background -->
+      <button id="btnBackground" class="btn" title="Definir imagem de fundo do canvas">
+        🖼️ Background
+      </button>
+
+      <!-- Carregar JSON -->
+      <button id="btnLoad" class="btn" title="Carregar elementos a partir de JSON">
+        ⬆️ Carregar JSON
+      </button>
+
+    </aside>
+
+    <main class="canvas-wrap" id="telaprincipal">
+      <!-- SVG Stage -->
+      <svg id="stage" xmlns="http://www.w3.org/2000/svg">
+        <g id="groups"></g>
+        <g id="loose"></g>
+      </svg>
+
+      <!-- Overlay (Todas as janelas POP-UP) -->
+      <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+        <div class="dialog" onclick="event.stopPropagation()">
+          <div class="dialog-head">
+            <div id="dlgTitle" class="dialog-title">Janela</div>
+            <button id="btnCloseOverlay" class="btn-ghost">Fechar</button>
+          </div>
+
+          <!-- Janela : Texto (Imprimir código em JSON) -->
+          <div id="dlgMsg" class="dialog-msg"></div>
+
+          <!-- Janela : Informação do item (com nota) -->
+          <div id="dlgInfo" class="dialog-info">
+            <div class="info-row">
+                <span class="info-label">ID:</span> 
+                <span id="infoId">—</span></div>
+            <div class="info-row">
+                <span class="info-label">Tipo (Linha/Ponto):</span> 
+                <span id="infoTipo">—</span></div>
+            <div class="info-row" id="infoGrupoRow" style="display:none;">
+                <span class="info-label">grupo(Sector):</span> 
+                <span id="infoGrupo">—</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Coordenadas:</span>
+                <div id="infoCoords" style="margin-top:4px; font-family: ui-monospace, monospace;"></div>
+            </div>
+            <div class="info-row">
+              <label class="info-label" for="tipoInput">Subtipo(parede/portal/prite/partição):</label>
+              <input type="text" id="tipoInput" class="info-note" placeholder="Parede/Portal/Sprite/Partição?"></textarea>
+            </div>
+            <div class="info-row">
+              <label class="info-label" for="codigoInput">Codigo:</label>
+              <input type="text" id="codigoInput" class="info-note" placeholder="000"></textarea>
+            </div>
+            <div class="info-row">
+              <label class="info-label" for="corInput">Cor:</label>
+              <input type="text" id="corInput" class="info-note" placeholder="#123456"></textarea>
+            </div>
+            <div class="info-row">
+              <label class="info-label" for="noteInput">Nota:</label>
+              <input type="text" id="noteInput" class="info-note" placeholder="Escreva uma anotação para este item..."></textarea>
+            </div>
+            <div class="dialog-actions">
+              <input type="text" id="btnSaveNote" class="btn">💾 Salvar nota</button>
+            </div>
+          </div>
+
+           <!-- Janela: Background -->
+          <div id="dlgBackground" class="dialog-bg">
+            <div class="info-row">Informe o caminho/URL da imagem de fundo:</div>
+            <div class="field">
+              <input type="text" id="bgInput" placeholder="Ex.: /imagens/planta.png ou https://..." />
+              <button id="btnApplyBackground" class="btn">Aplicar Background</button>
+            </div>
+          </div>
+
+          <!-- Janela: Carregar JSON -->
+          <div id="dlgLoad" class="dialog-load">
+            <div class="info-row">Cole abaixo o JSON no mesmo formato do “Imprimir código”:</div>
+            <div class="field">
+              <textarea id="loadJsonInput" placeholder='{"groups":[...],"loose":{"lines":[...],"points":[...]}}'></textarea>
+            </div>
+            <div class="dialog-actions">
+              <button id="btnApplyJSON" class="btn">Aplicar JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-hint" id="status">Modo: —</div>
+    </main>
+  </div>
+ 	<script type="module" src="./editor_de_mapas/js/editor_map_vetor.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link type="text/css" rel="stylesheet" href="./com_threejs/css/estilo.css" />
+	<link type="text/css" rel="stylesheet" href="./com_threejs/css/estiloControlesPC.css" />
+	<title>3DLabirintgo</title>
+	<meta name="description" content="Estudo de jogo 3D com JavaScript">
+	<meta name="keywords" content="games, js, 3D, retro">
+	<link rel="canonical" href="http://vvcestudio.com.br/pt/games">
+	<link rel="alternate" hreflang="en-US" href="http://vvcestudio.com.br/en/games">
+	<script type="importmap">
+            {
+                "imports": {
+                    "three": "./com_threejs/js/three.module.js"
+                }
+            }
+    </script>
+</head>
+
+<body>
+   	<audio id="idAudioAmbiente" src="./sons/start.wav">
+	 ERRO : Seu navegador nao suporta o elemento <code>audio</code>.
+	</audio>
+	<script type="module" src="./com_threejs/js/index.js"></script>
+	<div class="divControles">
+
+		<div id="DivCanvasID"></div>
+	    <div id="overlay">
+			<div class="icon-button" id="lockBtn" title="Clique para capturar o mouse">
+				<div class="mouse-icon">🖱️</div>
+			</div>
+			<div class="hint">
+				Clique no mouse para iniciar.<br />
+				Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para andar • <kbd>Esc</kbd> para sair
+			</div>
+	    </div>
+
+ 		<div id="stats"></div>
+		<div class="justific controles"></div>
+		<div class="justific dados">
+		</div>
+	</div>
+
+	<div id="DivIntro" class="divControles">
+		<h1>VVCWord com Threejs</h1><br />
+		<button id="btInit1">[ Jogar - fase 1 - Universo Wolf ]</button><br />
+		<button id="btInit2">[ Jogar - fase 2 - ERRO ]</button><br />
+		<button id="btInit3">[ Jogar - fase 3 - ERRO ]</button><br />
+		<button id="btInit4">[ Jogar - fase 4 - ERRO ]</button><br />
+		<button onclick="window.location.href='editor_de_mapa.html'">Editor de Mapa</button>
+	<div>
+
+</body>
+
+</html>

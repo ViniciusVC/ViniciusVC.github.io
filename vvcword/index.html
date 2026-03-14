@@ -1,57 +1,105 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<link type="text/css" rel="stylesheet" href="./css/estilo.css" />
-	<link type="text/css" rel="stylesheet" href="./css/estiloControlesPC.css" />
-	<title>3DLabirintgo</title>
-	<meta name="description" content="Estudo de jogo 3D com JavaScript">
-	<meta name="keywords" content="games, js, 3D, retro">
-	<link rel="canonical" href="http://vvcestudio.com.br/pt/games">
-	<link rel="alternate" hreflang="en-US" href="http://vvcestudio.com.br/en/games">
-	<script type="importmap">
-            {
-                "imports": {
-                    "three": "./js/three.module.js"
-                }
-            }
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VVCWord</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #477979;
+    color: aquamarine;
+    text-align: center;
+}
+
+h1 {
+    margin-top: 40px;
+    font-size: 3rem;
+}
+
+.subtitulo {
+    font-size: 1.5rem;
+    margin-bottom: 50px;
+}
+
+.container {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap; /* Responsivo */
+    padding-bottom: 60px;
+}
+
+.card {
+    width: 200px;
+    text-decoration: none;
+    color: aquamarine;
+    background-color: rgba(0,0,0,0.2);
+    padding: 20px;
+    border-radius: 12px;
+    transition: 0.3s;
+}
+
+.card:hover {
+    transform: scale(1.05);
+    background-color: rgba(0,0,0,0.4);
+}
+
+.card img {
+    width: 150px;
+    height: 100px;
+    object-fit: cover;
+}
+
+.card p {
+    margin-top: 15px;
+    font-size: 1.1rem;
+}
+</style>
+
 </head>
-
 <body>
-   	<audio id="idAudioAmbiente" src="./sons/start.wav">
-	 ERRO : Seu navegador nao suporta o elemento <code>audio</code>.
-	</audio>
-	<script type="module" src="./js/index.js"></script>
-	<div class="divControles">
 
-		<div id="DivCanvasID"></div>
-	    <div id="overlay">
-			<div class="icon-button" id="lockBtn" title="Clique para capturar o mouse">
-				<div class="mouse-icon">🖱️</div>
-			</div>
-			<div class="hint">
-				Clique no mouse para iniciar.<br />
-				Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> para andar • <kbd>Esc</kbd> para sair
-			</div>
-	    </div>
+<h1>VVCWord</h1>
+Estudo de tecnolia antiga para gerar jogos leves, que rodão em qualquer computador.
+<hr>
+<h2>VVCWord com BSP</h2>
+<p class="subtitulo">Versão que usa o BSP para gerar os ambiente 3D. <br>
+BSP (Binary Space Partitioning) é uma técnica de renderização 3D usada para organizar e dividir cenários (mapas) em polígonos convexos, formando uma árvore binária. Ela otimiza a performance em jogos, permitindo desenhar apenas o que está visível e determinar rapidamente a ordem dos objetos (frente para trás). </p>
+<button onclick="window.location.href='play_bsp.html'">versão com BSP (bugada)</button>
+<button onclick="window.location.href='editor_map_vetor.html'">Editor de Mapa Vetorial</button><br>
+<br><br>
+<hr>
+<h2>VVCWord com Raycasting</h2>
+<p class="subtitulo">Motor de jogo em primeira pessoa com tecnica Raycasting(Falso 3D) em JavaScript.<br/>
+Usando raycasting em grade (grid), que é rápido para paredes verticais, mas ineficiente para chão/teto e geometrias mais complexas.</p>
+<p class="subtitulo">Escolha um universo:</p>
+    <div class="container">
+    <a href="play_raycasting.html?universo=Wolf&fase=1" class="card">
+        <img src="img/thumb_wolf.jpg" alt="Wolf">
+        <p>Wolf</p>
+    </a>
 
- 		<div id="stats"></div>
-		<div class="justific controles"></div>
-		<div class="justific dados">
-		</div>
-	</div>
+    <a href="play_raycasting.html?universo=Doom&fase=3" class="card">
+        <img src="img/thumb_doom.jpg" alt="Doom">
+        <p>Doom</p>
+    </a>
 
-	<div id="DivIntro" class="divControles">
-		<a>3D LABIRINTO</a><br />
-		<button id="btInit1">[ Jogar - fase 1 - Universo Wolf ]</button><br />
-		<button id="btInit2">[ Jogar - fase 2 - Universo PlayTime ]</button><br />
-		<button id="btInit3">[ Jogar - fase 3 ]</button><br />
-		<button id="btInit4">[ Jogar - fase 4 ]</button><br />
-		<button onclick="window.location.href='editor_de_mapa.html'">Editor de Mapa</button>
-	<div>
+    <a href="play_raycasting.html?universo=PlayTime&fase=2" class="card">
+        <img src="img/thumb_playtime.jpg" alt="PlayTime">
+        <p>PlayTime</p>
+    </a>
+</div>
+<hr>
+<h2>VVCWord com Three.js</h2>
+<p class="subtitulo">Uma versão que usa o Three.js para gerar os ambiente 3D com mapa de grid.</p>
+<button onclick="window.location.href='index_com_threejs.html'">versão com Three.js</button><br>
+<button onclick="window.location.href='editor_de_mapa_threejs.html'">Editor de Mapa (threejs)</button><br>
+<button onclick="window.location.href='conversor_de_mapas_threejs.html'">conversor de mapas (threejs)</button><br>
+<button onclick="window.location.href='editor_de_mapas_v2.html'">Editor de Mapa v2</button><br>
+<br><br>
 
 </body>
-
 </html>

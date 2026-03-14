@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Editor de Linhas, Pontos e Grupos (SVG)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111827;
+    --panel-2: #1f2937;
+    --text: #e5e7eb;
+    --accent: #22d3ee;
+    --accent-2: #4f46e5;
+    --danger: #ef4444;
+    --muted: #9ca3af;
+    --point: #fbbf24; /* amarelo p/ pontos "soltos" */
+    --amber: #f59e0b; /* destaque para desagrupar */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .sidebar {
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border-right: 1px solid #0b1220;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .title { font-weight: 700; margin-bottom: 8px; }
+  .btn {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0b1220;
+    color: var(--text);
+    border: 1px solid #0e1a2f;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:hover { border-color: #1d2b4a; }
+  .btn.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px #134e4a55 inset;
+  }
+  .btn.danger.active, .btn.danger:hover { border-color: var(--danger); }
+
+  .canvas-wrap {
+    position: relative;
+    background: radial-gradient(1200px 800px at 60% -20%, #1a2b50 0%, #0b1325 50%, #070c18 100%);
+    overflow: hidden;
+  }
+  /* Background de imagem fica abaixo do SVG e não captura cliques */
+  .bg-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* ajuste para contain/cover conforme preferir */
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  svg#stage {
+    position: relative;
+    z-index: 1; /* acima da imagem de fundo */
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    user-select: none;
+    touch-action: none;
+  }
+
+  /* Linhas (cor definida inline) */
+  line[data-kind="line"] {
+    stroke-width: 2;
+    stroke-linecap: round;
+    pointer-events: visiblePainted;
+  }
+  /* Pontos (círculos) */
+  circle[data-kind="point"] {
+    r: 4;
+    fill: var(--point);
+    stroke: #1f2937;
+    stroke-width: 1.5;
+    pointer-events: visiblePainted;
+  }
+
+  /* Realces de hover */
+  line[data-kind="line"].hover-delete { stroke: var(--danger) !important; }
+  line[data-kind="line"].hover-group  { stroke: var(--accent-2) !important; }
+  line[data-kind="line"].hover-ungroup{ stroke: var(--amber) !important; }
+  .hover-info { filter: drop-shadow(0 0 6px #22d3eeaa); }
+  circle[data-kind="point"].hover-delete { stroke: var(--danger) !important; }
+
+  /* Overlay (compartilhado) */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: #00000088;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 9999;          /* <--- NOVO */
+  }
+  .overlay.open { display: flex; }
+  .dialog {
+    
+  position: relative;
+  z-index: 10000;         /* <--- NOVO */
+
+    width: min(900px, 92vw);
+    max-height: 80vh;                 /* limita a altura total */
+    display: flex;
+    flex-direction: column;
+    background: #0b1220;
+    border: 1px solid #172036;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 20px 70px #00000088, inset 0 1px 0 #1a2540;
+  }
+  .dialog-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .dialog-title { font-weight: 700; }
+  .dialog-msg {
+    border: 1px dashed #223155;
+    background: #0a142a;
+    color: #c7d2fe;
+    padding: 12px;
+    border-radius: 8px;
+    white-space: pre;
+    overflow: auto;                  /* ✅ barra de rolagem */
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12px;
+    display: none;
+    flex: 1 1 auto;                  /* cresce dentro do dialog */
+    min-height: 160px;
+  }
+  .dialog-info { display: none; }
+  .dialog-bg, .dialog-load { display: none; }
+  .info-row { margin: 8px 0; color: #cbd5e1; font-size: 14px; }
+  .info-label { color: #93a0b8; }
+  .info-note {
+    width: 100%;
+    min-height: 90px;
+    background: #0a142a;
+    color: #e5e7eb;
+    border: 1px solid #223155;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .field {
+    display: flex; gap: 8px; align-items: center; margin: 8px 0;
+  }
+  .field input[type="text"] {
+    flex: 1 1 auto;
+    background: #0a142a;
+    color: #e5e7eb;
+    border: 1px solid #223155;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .field textarea {
+    width: 100%;
+    min-height: 220px;
+    background: #0a142a;
+    color: #e5e7eb;
+    border: 1px solid #223155;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  .dialog-actions {
+    margin-top: 12px;
+    display: flex; gap: 8px; justify-content: flex-end;
+  }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid #223155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+
+  .footer-hint {
+    position: absolute;
+    bottom: 10px; left: 236px;
+    color: #93a0b8;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: .8;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" onclick="event.stopPropagation()">
+      <div class="title">Editor Vetorial</div>
+
+      <!-- Incluir item (ponto) -->
+      <button id="btnAddPoint" class="btn" title="Criar ponto (um clique na tela)">
+        ➕ Incluir item
+      </button>
+
+      <!-- Apagar item (ponto ou linha) -->
+      <button id="btnEraseItem" class="btn danger" title="Apagar item (ponto ou linha)">
+        🧽 Apagar item
+      </button>
+
+      <!-- Desenhar linha -->
+      <button id="btnDraw" class="btn" title="Desenhar linha (2 cliques: início e fim)">
+        ✏️ Desenhar linha
+      </button>
+
+      <!-- Desagrupar linhas -->
+      <button id="btnUngroup" class="btn" title="Desagrupar (clique em linhas que estão dentro de um grupo)">
+        🧩❌ Desagrupar linhas
+      </button>
+
+      <!-- Agrupar linhas (cria novo grupo a cada clique no botão) -->
+      <button id="btnGroup" class="btn" title="Criar um NOVO grupo e adicionar linhas via cliques">
+        🧩 Agrupar linhas
+      </button>
+
+      <!-- Imprimir código (JSON) -->
+      <button id="btnPrint" class="btn" title="Mostrar JSON com grupos, linhas e pontos (inclui notas)">
+        🖨️ Imprimir código
+      </button>
+
+      <!-- Informação (ID, coords e nota) -->
+      <button id="btnInfo" class="btn" title="Clique em um item para ver ID, coordenadas e nota">
+        ℹ️ Informação
+      </button>
+
+      <!-- ✅ Background -->
+      <button id="btnBackground" class="btn" title="Definir imagem de fundo do canvas">
+        🖼️ Background
+      </button>
+
+      <!-- ✅ Carregar JSON -->
+      <button id="btnLoad" class="btn" title="Carregar elementos a partir de JSON">
+        ⬆️ Carregar JSON
+      </button>
+    </aside>
+
+    <main class="canvas-wrap" id="canvasWrap">
+      <!-- Imagem de fundo (fica abaixo do SVG) -->
+      <img id="bgImage" class="bg-image" alt="" />
+
+      <!-- SVG Stage -->
+      <svg id="stage" xmlns="http://www.w3.org/2000/svg">
+        <g id="groups"></g>
+        <g id="loose"></g>
+      </svg>
+
+      <!-- Overlay (Imprimir + Informação + Background + Carregar) -->
+      <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+        <div class="dialog" onclick="event.stopPropagation()">
+          <div class="dialog-head">
+            <div id="dlgTitle" class="dialog-title">Janela</div>
+            <button id="btnCloseOverlay" class="btn-ghost">Fechar</button>
+          </div>
+
+          <!-- Conteúdo 1: Texto (Imprimir código em JSON) -->
+          <div id="dlgMsg" class="dialog-msg"></div>
+
+          <!-- Conteúdo 2: Informação do item (com nota) -->
+          <div id="dlgInfo" class="dialog-info">
+            <div class="info-row"><span class="info-label">ID:</span> <span id="infoId">—</span></div>
+            <div class="info-row"><span class="info-label">Tipo:</span> <span id="infoTipo">—</span></div>
+            <div class="info-row" id="infoGrupoRow" style="display:none;">
+              <span class="info-label">Grupo:</span> <span id="infoGrupo">—</span>
+            </div>
+            <div class="info-row"><span class="info-label">Coordenadas:</span>
+              <div id="infoCoords" style="margin-top:4px; font-family: ui-monospace, monospace;"></div>
+            </div>
+            <div class="info-row">
+              <label class="info-label" for="noteInput">Nota:</label>
+              <textarea id="noteInput" class="info-note" placeholder="Escreva uma anotação para este item..."></textarea>
+            </div>
+            <div class="dialog-actions">
+              <button id="btnSaveNote" class="btn">💾 Salvar nota</button>
+            </div>
+          </div>
+
+          <!-- ✅ Conteúdo 3: Background -->
+          <div id="dlgBackground" class="dialog-bg">
+            <div class="info-row">Informe o caminho/URL da imagem de fundo:</div>
+            <div class="field">
+              <input type="text" id="bgInput" placeholder="Ex.: /imagens/planta.png ou https://..." />
+              <button id="btnApplyBackground" class="btn">Aplicar Background</button>
+            </div>
+          </div>
+
+          <!-- ✅ Conteúdo 4: Carregar JSON -->
+          <div id="dlgLoad" class="dialog-load">
+            <div class="info-row">Cole abaixo o JSON no mesmo formato do “Imprimir código”:</div>
+            <div class="field">
+              <textarea id="loadJsonInput" placeholder='{"groups":[...],"loose":{"lines":[...],"points":[...]}}'></textarea>
+            </div>
+            <div class="dialog-actions">
+              <button id="btnApplyJSON" class="btn">Aplicar JSON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-hint" id="status">Modo: —</div>
+    </main>
+  </div>
+
+<script>
+(function(){
+  // ======= Modos =======
+  const Modes = Object.freeze({
+    ADD_POINT:'add_point', DRAW:'draw', ERASE_ITEM:'erase_item', GROUP:'group', UNGROUP:'ungroup', INFO:'info', NONE:'none'
+  });
+  let mode = Modes.NONE;
+
+  // ======= DOM =======
+  const canvasWrap = document.getElementById('canvasWrap');
+  const bgImage = document.getElementById('bgImage');
+
+  const stage = document.getElementById('stage');
+  const layerLoose = document.getElementById('loose');   // pontos e linhas soltas
+  const layerGroups = document.getElementById('groups'); // grupos de linhas
+  const overlay = document.getElementById('overlay');
+  const statusBar = document.getElementById('status');
+
+  const btnAddPoint = document.getElementById('btnAddPoint');
+  const btnEraseItem = document.getElementById('btnEraseItem');
+  const btnDraw     = document.getElementById('btnDraw');
+  const btnGroup    = document.getElementById('btnGroup');
+  const btnUngroup  = document.getElementById('btnUngroup');
+  const btnPrint    = document.getElementById('btnPrint');
+  const btnInfo     = document.getElementById('btnInfo');
+  const btnBackground = document.getElementById('btnBackground');
+  const btnLoad     = document.getElementById('btnLoad');
+
+  const btnCloseOverlay = document.getElementById('btnCloseOverlay');
+  const dlgTitle = document.getElementById('dlgTitle');
+  const dlgMsg   = document.getElementById('dlgMsg');
+  const dlgInfo  = document.getElementById('dlgInfo');
+  const dlgBackground = document.getElementById('dlgBackground');
+  const dlgLoad  = document.getElementById('dlgLoad');
+
+  const infoId   = document.getElementById('infoId');
+  const infoTipo = document.getElementById('infoTipo');
+  const infoGrupoRow = document.getElementById('infoGrupoRow');
+  const infoGrupo = document.getElementById('infoGrupo');
+  const infoCoords = document.getElementById('infoCoords');
+  const noteInput  = document.getElementById('noteInput');
+  const btnSaveNote = document.getElementById('btnSaveNote');
+
+  const bgInput = document.getElementById('bgInput');
+  const btnApplyBackground = document.getElementById('btnApplyBackground');
+
+  const loadJsonInput = document.getElementById('loadJsonInput');
+  const btnApplyJSON = document.getElementById('btnApplyJSON');
+
+  // ======= Estado =======
+  let pendingStart = null; // {x,y} para desenhar linha
+  let currentGroup = null; // <g> grupo atual (criado a cada clique no botão Agrupar)
+  let infoTargetEl = null; // elemento alvo na janela de Informação
+
+  // ======= Utils =======
+  const uid = (() => { let c = 0; return (p='id') => `${p}-${Date.now().toString(36)}-${(c++).toString(36)}`; })();
+
+  const randomColor = () => {
+    const h = Math.floor(Math.random()*360), s = 65, l = 55;
+    return hslToHex(h, s, l);
+  };
+  function hslToHex(h, s, l) {
+    s/=100; l/=100;
+    const c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2;
+    let r=0,g=0,b=0;
+    if (0<=h && h<60){r=c;g=x;b=0;} else if (60<=h && h<120){r=x;g=c;b=0;}
+    else if (120<=h && h<180){r=0;g=c;b=x;} else if (180<=h && h<240){r=0;g=x;b=c;}
+    else if (240<=h && h<300){r=x;g=0;b=c;} else {r=c;g=0;b=x;}
+    const toHex=v=>Math.round((v+m)*255).toString(16).padStart(2,'0');
+    return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+  }
+
+  const setMode = (m) => {
+    mode = m;
+    [btnAddPoint, btnEraseItem, btnDraw, btnGroup, btnUngroup, btnInfo].forEach(b => b.classList.remove('active'));
+    if (m === Modes.ADD_POINT) btnAddPoint.classList.add('active');
+    if (m === Modes.ERASE_ITEM) btnEraseItem.classList.add('active');
+    if (m === Modes.DRAW)      btnDraw.classList.add('active');
+    if (m === Modes.GROUP)     btnGroup.classList.add('active');
+    if (m === Modes.UNGROUP)   btnUngroup.classList.add('active');
+    if (m === Modes.INFO)      btnInfo.classList.add('active');
+
+    if (m !== Modes.DRAW) pendingStart = null; // cancelar desenho de linha pendente
+    updateStatus();
+    clearHoverStates();
+  };
+
+  const updateStatus = () => {
+    const modeLabel = {
+      [Modes.NONE]:      '—',
+      [Modes.ADD_POINT]: 'Incluir item (clique para criar ponto)',
+      [Modes.ERASE_ITEM]:'Apagar item (clique em ponto/linha para remover)',
+      [Modes.DRAW]:      'Desenhar linha (clique início e fim)',
+      [Modes.GROUP]:     currentGroup
+                          ? `Agrupar (grupo atual: ${currentGroup.id}, cor ${currentGroup.getAttribute('data-color')})`
+                          : 'Agrupar (clique no botão para iniciar novo grupo)',
+      [Modes.UNGROUP]:   'Desagrupar (clique em linhas que estão dentro de um grupo)',
+      [Modes.INFO]:      'Informação (clique em ponto/linha para ver detalhes)'
+    }[mode];
+    statusBar.textContent = `Modo: ${modeLabel}`;
+  };
+
+  const svgPoint = (evt) => {
+    const pt = stage.createSVGPoint();
+    const clientX = evt.clientX ?? (evt.touches && evt.touches[0]?.clientX);
+    const clientY = evt.clientY ?? (evt.touches && evt.touches[0]?.clientY);
+    pt.x = clientX; pt.y = clientY;
+    const m = stage.getScreenCTM().inverse();
+    return pt.matrixTransform(m);
+  };
+
+  const createLine = (x1,y1,x2,y2,id=null,note='') => {
+    const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('x1', x1); ln.setAttribute('y1', y1);
+    ln.setAttribute('x2', x2); ln.setAttribute('y2', y2);
+    ln.setAttribute('data-kind', 'line'); ln.setAttribute('data-id', id || uid('ln'));
+    if (note) ln.setAttribute('data-note', note);
+    ln.setAttribute('stroke', '#93c5fd');
+    ln.setAttribute('stroke-width', '2');
+    ln.setAttribute('stroke-linecap', 'round');
+    layerLoose.appendChild(ln);
+    return ln;
+  };
+
+  const createPoint = (cx, cy, id=null, note='') => {
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('cx', cx); c.setAttribute('cy', cy);
+    c.setAttribute('r', '4');
+    c.setAttribute('data-kind', 'point'); c.setAttribute('data-id', id || uid('pt'));
+    if (note) c.setAttribute('data-note', note);
+    c.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--point').trim() || '#fbbf24');
+    c.setAttribute('stroke', '#1f2937');
+    c.setAttribute('stroke-width', '1.5');
+    layerLoose.appendChild(c);
+    return c;
+  };
+
+  const isLine  = (el) => el && el.tagName && el.tagName.toLowerCase() === 'line'  && el.getAttribute('data-kind') === 'line';
+  const isPoint = (el) => el && el.tagName && el.tagName.toLowerCase() === 'circle'&& el.getAttribute('data-kind') === 'point';
+  const isGroupedLine = (el) => isLine(el) && el.parentNode && el.parentNode.tagName && el.parentNode.tagName.toLowerCase()==='g';
+
+  const createNewGroup = () => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.id = uid('grp');
+    const color = randomColor();
+    g.setAttribute('data-color', color);
+    layerGroups.appendChild(g);
+    currentGroup = g;
+    return g;
+  };
+
+  const createGroupWithId = (id, color) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    if (id) g.id = id;
+    if (color) g.setAttribute('data-color', color);
+    layerGroups.appendChild(g);
+    return g;
+  };
+
+  const moveLineToGroup = (lineEl, groupEl) => {
+    if (!isLine(lineEl) || !groupEl) return;
+    const color = groupEl.getAttribute('data-color');
+    lineEl.setAttribute('stroke', color); // aplica cor do grupo na tela
+    groupEl.appendChild(lineEl);
+  };
+
+  const ungroupLineSafe = (lineEl) => {
+    if (!isGroupedLine(lineEl)) return;
+    const grp = lineEl.parentNode;       // grupo antes de mover
+    lineEl.setAttribute('stroke', '#93c5fd');
+    layerLoose.appendChild(lineEl);      // move para soltos
+    if (grp.childNodes.length === 0) {   // se grupo vazio, remove
+      grp.parentNode.removeChild(grp);
+      if (currentGroup && currentGroup.id === grp.id) currentGroup = null;
+    }
+  };
+
+  const removeLine = (lineEl) => {
+    if (!isLine(lineEl)) return;
+    const parent = lineEl.parentNode;
+    if (parent) parent.removeChild(lineEl);
+    // Se era grupo e ficou vazio, remover o grupo
+    if (parent && parent.tagName && parent.tagName.toLowerCase() === 'g' && parent.childNodes.length === 0) {
+      parent.parentNode.removeChild(parent);
+      if (currentGroup && currentGroup.id === parent.id) currentGroup = null;
+    }
+  };
+
+  const removePoint = (pointEl) => {
+    if (!isPoint(pointEl)) return;
+    const parent = pointEl.parentNode;
+    if (parent) parent.removeChild(pointEl);
+  };
+
+  const clearHoverStates = () => {
+    stage.querySelectorAll('line[data-kind="line"]').forEach(ln => {
+      ln.classList.remove('hover-delete','hover-group','hover-ungroup','hover-info');
+    });
+    stage.querySelectorAll('circle[data-kind="point"]').forEach(pt => {
+      pt.classList.remove('hover-delete','hover-info');
+    });
+  };
+
+  // ======= Botões (evitar propagação) =======
+  [btnAddPoint, btnEraseItem, btnDraw, btnGroup, btnUngroup, btnPrint, btnInfo, btnBackground, btnLoad].forEach(b =>
+    b.addEventListener('click', e => e.stopPropagation())
+  );
+
+  btnAddPoint.addEventListener('click', () => setMode(Modes.ADD_POINT));
+  btnEraseItem.addEventListener('click', () => setMode(Modes.ERASE_ITEM));
+  btnDraw.addEventListener('click',      () => setMode(Modes.DRAW));
+  btnUngroup.addEventListener('click',   () => setMode(Modes.UNGROUP));
+
+  // Cada clique em "Agrupar linhas" cria um NOVO grupo
+  btnGroup.addEventListener('click', () => {
+    setMode(Modes.GROUP);
+    createNewGroup();
+    updateStatus();
+  });
+
+  // ======= JSON do documento (Imprimir/Carregar) =======
+  function buildDocumentJSON() {
+    const groups = [...layerGroups.querySelectorAll('g')].map(g => {
+      const color = g.getAttribute('data-color') || null;
+      const lines = [...g.querySelectorAll('line[data-kind="line"]')].map(ln => ({
+        id: ln.getAttribute('data-id'),
+        x1: Number(ln.getAttribute('x1')),
+        y1: Number(ln.getAttribute('y1')),
+        x2: Number(ln.getAttribute('x2')),
+        y2: Number(ln.getAttribute('y2')),
+        note: ln.getAttribute('data-note') || ''
+      }));
+      return { id: g.id, color, lines };
+    });
+
+    const looseLines = [...layerLoose.querySelectorAll('line[data-kind="line"]')].map(ln => ({
+      id: ln.getAttribute('data-id'),
+      x1: Number(ln.getAttribute('x1')),
+      y1: Number(ln.getAttribute('y1')),
+      x2: Number(ln.getAttribute('x2')),
+      y2: Number(ln.getAttribute('y2')),
+      note: ln.getAttribute('data-note') || ''
+    }));
+
+    const loosePoints = [...layerLoose.querySelectorAll('circle[data-kind="point"]')].map(pt => ({
+      id: pt.getAttribute('data-id'),
+      cx: Number(pt.getAttribute('cx')),
+      cy: Number(pt.getAttribute('cy')),
+      note: pt.getAttribute('data-note') || ''
+    }));
+
+    return { groups, loose: { lines: looseLines, points: loosePoints } };
+  }
+
+  function clearDocument() {
+    while (layerGroups.firstChild) layerGroups.removeChild(layerGroups.firstChild);
+    while (layerLoose.firstChild)  layerLoose.removeChild(layerLoose.firstChild);
+    currentGroup = null;
+  }
+
+  function createFromJSON(doc) {
+    clearDocument();
+    if (!doc || typeof doc !== 'object') return;
+
+    // grupos
+    if (Array.isArray(doc.groups)) {
+      doc.groups.forEach(g => {
+        const grp = createGroupWithId(g.id || uid('grp'), g.color || randomColor());
+        if (Array.isArray(g.lines)) {
+          g.lines.forEach(ln => {
+            const line = createLine(ln.x1, ln.y1, ln.x2, ln.y2, ln.id || undefined, ln.note || '');
+            // mover p/ grupo e aplicar cor do grupo
+            moveLineToGroup(line, grp);
+          });
+        }
+      });
+    }
+
+    // não agrupados
+    const loose = doc.loose || {};
+    if (Array.isArray(loose.lines)) {
+      loose.lines.forEach(ln => {
+        createLine(ln.x1, ln.y1, ln.x2, ln.y2, ln.id || undefined, ln.note || '');
+      });
+    }
+    if (Array.isArray(loose.points)) {
+      loose.points.forEach(pt => {
+        createPoint(pt.cx, pt.cy, pt.id || undefined, pt.note || '');
+      });
+    }
+  }
+
+  // ======= Imprimir (JSON) =======
+  btnPrint.addEventListener('click', () => {
+    dlgTitle.textContent = 'Imprimir código (JSON)';
+    showOnly('msg');
+    const doc = buildDocumentJSON();
+    dlgMsg.textContent = JSON.stringify(doc, null, 2); // JSON com notas + rolagem
+    overlay.classList.add('open');
+  });
+
+  // ======= Informação =======
+  btnInfo.addEventListener('click', () => setMode(Modes.INFO));
+
+  function openInfoForElement(el) {
+    dlgTitle.textContent = 'Informação do item';
+    showOnly('info');
+
+    const id = el.getAttribute('data-id');
+    infoId.textContent = id;
+
+    if (isPoint(el)) {
+      infoTipo.textContent = 'ponto';
+      infoGrupoRow.style.display = 'none';
+      const cx = el.getAttribute('cx'), cy = el.getAttribute('cy');
+      infoCoords.textContent = `(cx=${cx}, cy=${cy})`;
+    } else if (isLine(el)) {
+      infoTipo.textContent = 'linha';
+      const parent = el.parentNode;
+      const groupId = (parent && parent.tagName && parent.tagName.toLowerCase()==='g') ? parent.id : '(sem grupo)';
+      infoGrupoRow.style.display = 'block';
+      infoGrupo.textContent = groupId;
+      const x1 = el.getAttribute('x1'), y1 = el.getAttribute('y1');
+      const x2 = el.getAttribute('x2'), y2 = el.getAttribute('y2');
+      infoCoords.textContent = `(${x1}, ${y1}) -> (${x2}, ${y2})`;
+    }
+
+    // Carregar nota
+    const note = el.getAttribute('data-note') || '';
+    noteInput.value = note;
+
+    overlay.classList.add('open');
+  }
+
+ // const btnSaveNote = document.getElementById('btnSaveNote');
+  btnSaveNote.addEventListener('click', () => {
+    if (!infoTargetEl) return;
+    infoTargetEl.setAttribute('data-note', noteInput.value || '');
+    overlay.classList.remove('open');
+  });
+
+  // ======= Background =======
+  btnBackground.addEventListener('click', () => {
+    dlgTitle.textContent = 'Background';
+    showOnly('bg');
+    overlay.classList.add('open');
+  });
+
+  btnApplyBackground.addEventListener('click', () => {
+    const url = (bgInput.value || '').trim();
+    // aplica imagem ao fundo (abaixo do SVG)
+    bgImage.src = url;
+    overlay.classList.remove('open');
+  });
+
+  // ======= Carregar (Aplicar JSON) =======
+  btnLoad.addEventListener('click', () => {
+    dlgTitle.textContent = 'Carregar JSON';
+    showOnly('load');
+    overlay.classList.add('open');
+  });
+
+  btnApplyJSON.addEventListener('click', () => {
+    const text = loadJsonInput.value || '';
+    try {
+      const doc = JSON.parse(text);
+      createFromJSON(doc);
+      overlay.classList.remove('open');
+    } catch (err) {
+      alert('JSON inválido. Verifique o formato.\n\nErro: ' + err.message);
+    }
+  });
+
+  // ======= Overlay util =======
+  btnCloseOverlay.addEventListener('click', () => overlay.classList.remove('open'));
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('open'); });
+
+  function showOnly(which) {
+    // esconde tudo
+    dlgMsg.style.display = 'none';
+    dlgInfo.style.display = 'none';
+    dlgBackground.style.display = 'none';
+    dlgLoad.style.display = 'none';
+    // mostra o selecionado
+    if (which === 'msg') dlgMsg.style.display = 'block';
+    else if (which === 'info') dlgInfo.style.display = 'block';
+    else if (which === 'bg') dlgBackground.style.display = 'block';
+    else if (which === 'load') dlgLoad.style.display = 'block';
+  }
+
+  // ======= Hovers =======
+  stage.addEventListener('mousemove', (e) => {
+    clearHoverStates();
+    const t = e.target;
+
+    if (mode === Modes.ERASE_ITEM) {
+      if (isLine(t))  t.classList.add('hover-delete');
+      if (isPoint(t)) t.classList.add('hover-delete');
+      stage.style.cursor = (isLine(t) || isPoint(t)) ? 'pointer' : 'default';
+      return;
+    }
+
+    if (mode === Modes.GROUP && isLine(t)) {
+      t.classList.add('hover-group');  stage.style.cursor='pointer'; return;
+    }
+
+    if (mode === Modes.UNGROUP && isGroupedLine(t)) {
+      t.classList.add('hover-ungroup'); stage.style.cursor='pointer'; return;
+    }
+
+    if (mode === Modes.INFO && (isLine(t) || isPoint(t))) {
+      t.classList.add('hover-info');   stage.style.cursor='pointer'; return;
+    }
+
+    stage.style.cursor = (mode === Modes.DRAW || mode === Modes.ADD_POINT) ? 'crosshair' : 'default';
+  });
+
+  // ======= Clique no SVG =======
+  stage.addEventListener('click', (e) => {
+    const target = e.target;
+
+    if (mode === Modes.ADD_POINT) {
+      const { x, y } = svgPoint(e);
+      createPoint(x, y);
+      return;
+    }
+
+    if (mode === Modes.DRAW) {
+      const { x, y } = svgPoint(e);
+      if (!pendingStart) { pendingStart = { x, y }; updateStatus(); return; }
+      createLine(pendingStart.x, pendingStart.y, x, y);
+      pendingStart = null; updateStatus(); return;
+    }
+
+    if (mode === Modes.ERASE_ITEM) {
+      if (isLine(target)) { removeLine(target); return; }
+      if (isPoint(target)) { removePoint(target); return; }
+      return;
+    }
+
+    if (mode === Modes.GROUP) {
+      if (!currentGroup) createNewGroup(); // segurança
+      if (isLine(target)) moveLineToGroup(target, currentGroup);
+      updateStatus();
+      return;
+    }
+
+    if (mode === Modes.UNGROUP) {
+      if (isGroupedLine(target)) ungroupLineSafe(target);
+      updateStatus();
+      return;
+    }
+
+    if (mode === Modes.INFO) {
+      if (isLine(target) || isPoint(target)) {
+        infoTargetEl = target;
+        openInfoForElement(target);
+      }
+      return;
+    }
+  });
+
+  // Inicial
+  setMode(Modes.DRAW);
+})();
+</script>
+</body>
+</html>

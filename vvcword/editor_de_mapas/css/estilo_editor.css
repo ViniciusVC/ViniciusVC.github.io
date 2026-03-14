@@ -1,0 +1,89 @@
+#divEditor {
+	padding: 0;
+	margin: 0;
+	border:0px;
+	width: 100%;
+	background-color: blue;
+}
+
+#divGame {
+	padding: 0px;
+	margin : 0px;
+	border:0px;
+	width: 100%;
+	display: none;
+}
+
+#telaEditor {
+	display: flex;
+}
+
+.divTodosMapas{
+	background-color: #ccc;
+		overflow-y: scroll;
+	width: 50%;
+	height: 400px;
+}
+
+.mapas {
+	background-color: black;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, 30px);
+	gap: 0;
+	overflow-x: auto;
+	/* rolagem horizontal */
+
+	/* rolagem vertical */
+	width: 100%;
+}
+
+#infoEditor {
+	overflow-x: auto;
+	/* rolagem horizontal */
+	overflow-y: scroll;
+	/* rolagem vertical */
+	width: 25%;
+	height: 400px;
+}
+
+.BlocoInfo{
+	color: black;
+	background-color: slategray;
+}
+
+
+.divTodasTexturas{
+	background-color: #ccc;
+	width: 25%;
+	height: 400px;
+}
+
+.Texturas{
+	background-color: black;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, 30px);
+	gap: 0;
+	overflow-x: auto;	/* rolagem horizontal */
+	overflow-y: scroll;	/* rolagem vertical */
+	width: 100%;
+	height: 360px;
+}
+
+#divCodigo {
+	overflow-x: auto;
+	/* rolagem horizontal */
+	overflow-y: scroll;
+	/* rolagem vertical */
+	color: black;
+	background-color: slategray;
+	width: 100%;
+	height: 400px;
+}
+
+.tile {
+	width: 30px;
+	height: 30px;
+	background-size: cover;
+	border: 1px solid #ccc;
+}
+

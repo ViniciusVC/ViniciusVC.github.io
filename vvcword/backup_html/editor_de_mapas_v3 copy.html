@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Editor Vetorial (Linhas e Grupos)</title>
+<style>
+  :root {
+    --bg: #0f172a;        /* slate-900 */
+    --panel: #111827;     /* gray-900 */
+    --panel-2: #1f2937;   /* gray-800 */
+    --text: #e5e7eb;      /* gray-200 */
+    --accent: #22d3ee;    /* cyan-400 */
+    --accent-2: #4f46e5;  /* indigo-600 */
+    --danger: #ef4444;    /* red-500 */
+    --muted: #9ca3af;     /* gray-400 */
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Arial, "Apple Color Emoji","Segoe UI Emoji";
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .sidebar {
+    background: linear-gradient(180deg, var(--panel), var(--panel-2));
+    border-right: 1px solid #0b1220;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .title {
+    font-weight: 700;
+    letter-spacing: .3px;
+    margin-bottom: 8px;
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+  .btn {
+    width: 100%;
+    padding: 10px 12px;
+    background: #0b1220;
+    color: var(--text);
+    border: 1px solid #0e1a2f;
+    border-radius: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn:hover { border-color: #1d2b4a; }
+  .btn.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px #134e4a55 inset;
+  }
+  .btn.danger.active, .btn.danger:hover { border-color: var(--danger); }
+  .tag {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    background: #0e1628;
+    padding: 2px 6px;
+    border-radius: 999px;
+    border: 1px solid #132448;
+  }
+  .canvas-wrap {
+    position: relative;
+    background: radial-gradient(1200px 800px at 60% -20%, #1a2b50 0%, #0b1325 50%, #070c18 100%);
+    overflow: hidden;
+  }
+  /* Tela de pintura (SVG full-bleed) */
+  svg#stage {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+    user-select: none;
+    touch-action: none;
+  }
+  /* Grade opcional (desabilitada por padrão) */
+  .grid line {
+    stroke: #ffffff0d;
+    stroke-width: 1;
+  }
+  /* Linha padrão */
+  line[data-kind="line"] {
+    stroke: #93c5fd;       /* blue-300 */
+    stroke-width: 2;
+  }
+  /* Feedback de clique/hover em modos apagar/agrupar */
+  line[data-kind="line"].hover-delete { stroke: var(--danger); }
+  line[data-kind="line"].hover-group  { stroke: var(--accent-2); }
+  /* Overlay “Imprimir código” */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: #00000088;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .overlay.open { display: flex; }
+  .dialog {
+    width: min(680px, 92vw);
+    background: #0b1220;
+    border: 1px solid #172036;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 20px 70px #00000088, inset 0 1px 0 #1a2540;
+  }
+  .dialog-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .dialog-title { font-weight: 700; }
+  .dialog-msg {
+    border: 1px dashed #223155;
+    background: #0a142a;
+    color: #c7d2fe;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .close {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid #223155;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .footer-hint {
+    position: absolute;
+    bottom: 10px; left: 236px;
+    color: #93a0b8;
+    font-size: 12px;
+    pointer-events: none;
+    opacity: .8;
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="title">Ferramentas</div>
+      <div class="hint">Escolha um modo e interaja na tela de pintura.</div>
+
+      <button id="btnDraw"   class="btn" title="Desenhar linha (2 cliques: início e fim)">
+        ✏️ Desenhar linha <span class="tag">Modo</span>
+      </button>
+      <button id="btnErase"  class="btn danger" title="Apagar linha (clique na linha)">
+        🗑️ Apagar linha <span class="tag">Modo</span>
+      </button>
+      <button id="btnGroup"  class="btn" title="Agrupar linhas (clique para adicionar ao grupo atual)">
+        🧩 Agrupar linhas <span class="tag">Modo</span>
+      </button>
+      <button id="btnPrint"  class="btn" title="Abrir janela com a mensagem solicitada">
+        🖨️ Imprimir código
+      </button>
+
+      <div class="hint" style="margin-top:8px;">
+        Dicas rápidas:<br/>
+        • Desenho: clique ponto inicial e final.<br/>
+        • Apagar: clique numa linha.<br/>
+        • Agrupar: clique em várias linhas (cria/usa um grupo atual).<br/>
+        • Trocar de modo encerra o agrupamento atual.
+      </div>
+    </aside>
+
+    <main class="canvas-wrap">
+      <!-- SVG Stage -->
+      <svg id="stage" xmlns="http://www.w3.org/2000/svg">
+        <!-- Camadas: grid (opcional), grupos e linhas soltas -->
+        <g class="grid" id="grid" visibility="hidden"></g>
+        <g id="groups"></g>
+        <g id="loose"></g>
+      </svg>
+
+      <!-- Overlay “Imprimir código” -->
+      <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+        <div class="dialog">
+          <div class="dialog-head">
+            <div id="dlgTitle" class="dialog-title">Imprimir código</div>
+            <button id="btnCloseOverlay" class="close">Fechar</button>
+          </div>
+          <div id="dlgMsg" class="dialog-msg">Aqui entrará o codigo</div>
+        </div>
+      </div>
+
+      <div class="footer-hint" id="status">Modo: —</div>
+    </main>
+  </div>
+
+<script>
+(function(){
+  // ======= Estado =======
+  const Modes = Object.freeze({ DRAW:'draw', ERASE:'erase', GROUP:'group', NONE:'none' });
+  let mode = Modes.NONE;
+
+  const stage = document.getElementById('stage');
+  const layerLoose = document.getElementById('loose');
+  const layerGroups = document.getElementById('groups');
+  const overlay = document.getElementById('overlay');
+  const statusBar = document.getElementById('status');
+
+  const btnDraw  = document.getElementById('btnDraw');
+  const btnErase = document.getElementById('btnErase');
+  const btnGroup = document.getElementById('btnGroup');
+  const btnPrint = document.getElementById('btnPrint');
+  const btnCloseOverlay = document.getElementById('btnCloseOverlay');
+
+  // Para desenhar linha (2 cliques)
+  let pendingStart = null; // {x, y} ou null
+
+  // Agrupamento atual
+  let currentGroup = null; // <g> ou null
+
+  // ======= Utilidades =======
+  const uid = (() => {
+    let c = 0;
+    return (p='id') => `${p}-${Date.now().toString(36)}-${(c++).toString(36)}`;
+  })();
+
+  const setMode = (m) => {
+    mode = m;
+    // Reset visuais de botões
+    [btnDraw, btnErase, btnGroup].forEach(b => b.classList.remove('active'));
+    if (m === Modes.DRAW) btnDraw.classList.add('active');
+    if (m === Modes.ERASE) btnErase.classList.add('active');
+    if (m === Modes.GROUP) btnGroup.classList.add('active');
+
+    // Ao trocar de modo, encerra agrupamento pendente e desenho pendente
+    if (m !== Modes.GROUP) currentGroup = null;
+    if (m !== Modes.DRAW) pendingStart = null;
+
+    updateStatus();
+    clearHoverStates();
+  };
+
+  const updateStatus = () => {
+    const modeLabel = {
+      [Modes.NONE]:  '—',
+      [Modes.DRAW]:  'Desenhar linha (clique início e fim)',
+      [Modes.ERASE]: 'Apagar linha (clique na linha)',
+      [Modes.GROUP]: currentGroup ? `Agrupar (grupo: ${currentGroup.id})` : 'Agrupar (clique nas linhas para criar/adição)'
+    }[mode];
+    statusBar.textContent = `Modo: ${modeLabel}`;
+  };
+
+  const svgPoint = (evt) => {
+    const pt = stage.createSVGPoint();
+    // Compat: pointer/mouse
+    const clientX = evt.clientX ?? (evt.touches && evt.touches[0]?.clientX);
+    const clientY = evt.clientY ?? (evt.touches && evt.touches[0]?.clientY);
+    pt.x = clientX;
+    pt.y = clientY;
+    const m = stage.getScreenCTM().inverse();
+    return pt.matrixTransform(m);
+  };
+
+  const createLine = (x1,y1,x2,y2) => {
+    const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+    ln.setAttribute('x1', x1);
+    ln.setAttribute('y1', y1);
+    ln.setAttribute('x2', x2);
+    ln.setAttribute('y2', y2);
+    ln.setAttribute('data-kind', 'line');
+    ln.setAttribute('data-id', uid('ln'));
+    ln.setAttribute('stroke-linecap', 'round');
+    // Inserir em "soltos" por padrão
+    layerLoose.appendChild(ln);
+    return ln;
+  };
+
+  const isLine = (el) => el && el.tagName === 'LINE' && el.getAttribute('data-kind') === 'line';
+
+  const getLineContainer = (lineEl) => lineEl.parentNode;
+
+  const ensureGroup = () => {
+    if (currentGroup && document.getElementById(currentGroup.id)) return currentGroup;
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.id = uid('grp');
+    layerGroups.appendChild(g);
+    currentGroup = g;
+    updateStatus();
+    return g;
+  };
+
+  const moveLineToGroup = (lineEl, groupEl) => {
+    if (!isLine(lineEl) || !groupEl) return;
+    groupEl.appendChild(lineEl);
+  };
+
+  const removeLine = (lineEl) => {
+    if (!isLine(lineEl)) return;
+    const parent = lineEl.parentNode;
+    parent.removeChild(lineEl);
+    // Se o pai for grupo e ficou vazio, remover o grupo
+    if (parent.tagName === 'g' && parent.childNodes.length === 0) {
+      parent.parentNode.removeChild(parent);
+      if (currentGroup && currentGroup.id === parent.id) currentGroup = null;
+    }
+  };
+
+  const clearHoverStates = () => {
+    stage.querySelectorAll('line[data-kind="line"]').forEach(ln => {
+      ln.classList.remove('hover-delete','hover-group');
+    });
+  };
+
+  // ======= Interações =======
+
+  // Botões
+  btnDraw.addEventListener('click',  () => setMode(Modes.DRAW));
+  btnErase.addEventListener('click', () => setMode(Modes.ERASE));
+  btnGroup.addEventListener('click', () => setMode(Modes.GROUP));
+  btnPrint.addEventListener('click', () => {
+    // Abre a janela com a mensagem solicitada
+    overlay.classList.add('open');
+  });
+  btnCloseOverlay.addEventListener('click', () => overlay.classList.remove('open'));
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+
+  // Hover feedback para apagar/agrupar
+  stage.addEventListener('mousemove', (e) => {
+    clearHoverStates();
+    const target = e.target;
+    if (mode === Modes.ERASE && isLine(target)) {
+      target.classList.add('hover-delete');
+      stage.style.cursor = 'pointer';
+      return;
+    }
+    if (mode === Modes.GROUP && isLine(target)) {
+      target.classList.add('hover-group');
+      stage.style.cursor = 'pointer';
+      return;
+    }
+    stage.style.cursor = (mode === Modes.DRAW) ? 'crosshair' : 'default';
+  });
+
+  // Clique na tela de pintura
+  stage.addEventListener('click', (e) => {
+    const target = e.target;
+
+    if (mode === Modes.DRAW) {
+      const { x, y } = svgPoint(e);
+      if (!pendingStart) {
+        pendingStart = { x, y };
+        updateStatus();
+        return;
+      } else {
+        // Criar linha
+        createLine(pendingStart.x, pendingStart.y, x, y);
+        pendingStart = null;
+        updateStatus();
+        return;
+      }
+    }
+
+    if (mode === Modes.ERASE) {
+      if (isLine(target)) {
+        removeLine(target);
+      }
+      return;
+    }
+
+    if (mode === Modes.GROUP) {
+      if (isLine(target)) {
+        const g = ensureGroup();
+        moveLineToGroup(target, g);
+        updateStatus();
+      }
+      return;
+    }
+  });
+
+  // Inicial
+  setMode(Modes.DRAW);
+
+  // (Opcional) Função para gerar uma grade leve — desativada por padrão
+  function buildGrid(spacing=40){
+    const g = document.getElementById('grid');
+    g.innerHTML = '';
+    const bbox = stage.getBoundingClientRect();
+    const w = bbox.width, h = bbox.height;
+    for (let x=0; x<w; x+=spacing) {
+      const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+      ln.setAttribute('x1', x); ln.setAttribute('y1', 0);
+      ln.setAttribute('x2', x); ln.setAttribute('y2', h);
+      g.appendChild(ln);
+    }
+    for (let y=0; y<h; y+=spacing) {
+      const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+      ln.setAttribute('x1', 0); ln.setAttribute('y1', y);
+      ln.setAttribute('x2', w); ln.setAttribute('y2', y);
+      g.appendChild(ln);
+    }
+  }
+  // buildGrid(); document.getElementById('grid').setAttribute('visibility','visible');
+
+  // Responsividade: reconstruir a grid se estiver ativa
+  // window.addEventListener('resize', () => {
+  //   if (document.getElementById('grid').getAttribute('visibility') === 'visible') buildGrid();
+  // });
+
+})();
+</script>
+</body>
+</html>
