@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jogo da Velha</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      margin-top: 50px;
+      background-color: #101010;
+
+      background-image: url("bruxos.jpg");
+      /* Replace with your image path */
+      background-repeat: no-repeat;
+      background-size: cover;
+      /* Ensures the image covers the entire element */
+      background-position: center;
+      /* Centers the image */
+      color: #7de79d;
+    }
+
+    h1 {
+      color: #7de79d;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 5px;
+      margin: 20px auto;
+      width: max-content;
+    }
+
+    .cell {
+      background-color: #060f08;
+      border: 2px solid #7de79d;
+      font-size: 2em;
+      font-weight: bold;
+      color: #7de79d;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .cell:hover {
+      background-color: #19073b;
+      border: 2px solid #0000ff;
+    }
+
+    #status {
+      font-size: 1.2em;
+      margin: 20px 0;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Jogo da Velha</h1>
+  <div id="board">
+    <div id="cell-0" class="cell" onclick="handleCellClick(0)"></div>
+    <div id="cell-1" class="cell" onclick="handleCellClick(1)"></div>
+    <div id="cell-2" class="cell" onclick="handleCellClick(2)"></div>
+    <div id="cell-3" class="cell" onclick="handleCellClick(3)"></div>
+    <div id="cell-4" class="cell" onclick="handleCellClick(4)"></div>
+    <div id="cell-5" class="cell" onclick="handleCellClick(5)"></div>
+    <div id="cell-6" class="cell" onclick="handleCellClick(6)"></div>
+    <div id="cell-7" class="cell" onclick="handleCellClick(7)"></div>
+    <div id="cell-8" class="cell" onclick="handleCellClick(8)"></div>
+  </div>
+  <div id="status">Vez do jogador X</div>
+  <button onclick="resetGame()">Reiniciar</button>
+
+  <script>
+    const board = document.getElementById("board");
+    const status = document.getElementById("status");
+    var contorno = [0, 0, 0];
+    let currentPlayer = "X";
+    let gameOver = false;
+    const cells = [];
+
+
+    function criarTabuleiro() {
+      for (let i = 0; i < 9; i++) {
+        cells.push(document.getElementById("cell-" + i));
+      }
+    }
+
+
+    function handleCellClick(index) {
+
+      if (cells[index].textContent && currentPlayer === "O") {
+        robojogando();
+      } else {
+
+        if (cells[index].textContent || gameOver) return;
+
+        cells[index].textContent = currentPlayer;
+
+        if (checkWinner()) {
+          status.textContent = `Jogador ${currentPlayer} venceu!`;
+          gameOver = true;
+          console.log("Marcar:" + contorno[0] + "," + contorno[1] + "," + contorno[2]);
+          cells[contorno[0]].style.border = "2px solid #ff0000";
+          cells[contorno[1]].style.border = "2px solid #ff0000";
+          cells[contorno[2]].style.border = "2px solid #ff0000";
+          return;
+        }
+
+        if (isDraw()) {
+          status.textContent = "Empate!";
+          gameOver = true;
+          return;
+        }
+
+        if (currentPlayer === "X") {
+          currentPlayer = "O";
+          robojogando();
+        } else {
+          currentPlayer = "X";
+          status.textContent = "Sua vez de jogar";
+        }
+      }
+    }
+
+
+    function robojogando() {
+      status.textContent = "Aguarde";
+      const sorteio = Math.floor(Math.random() * 9);
+      console.log(sorteio);
+      handleCellClick(sorteio);
+    }
+
+    function isWinningCombo(combo) {
+      console.log("isWinningCombo(" + combo[0] + "," + combo[1] + "," + combo[1] + ")");
+      console.log(combo);
+      const [a, b, c] = combo;
+      return (
+        cells[a].textContent &&
+        cells[a].textContent === cells[b].textContent &&
+        cells[a].textContent === cells[c].textContent
+      );
+
+    }
+
+    function checkWinner() {
+      const winningCombos = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8], 
+        [0, 3, 6], [1, 4, 7], [2, 5, 8], 
+        [0, 4, 8], [2, 4, 6]             
+      ];
+
+
+      let encontrou = false;
+      for (i = 0; i < 8; i++) {
+        if (isWinningCombo(winningCombos[i])) {
+          console.log("Entrou no if");
+          encontrou = true;
+          contorno = winningCombos[i]
+          i = 8
+        }
+        console.log("for");
+      }
+      console.log(encontrou);
+      return encontrou;
+
+    }
+
+    function isDraw() {
+      return cells.every(cell => cell.textContent);
+    }
+
+    function resetGame() {
+      cells[contorno[0]].style.border = "2px solid #333";
+      cells[contorno[1]].style.border = "2px solid #333";
+      cells[contorno[2]].style.border = "2px solid #333";
+      cells.forEach(cell => cell.textContent = "");
+      currentPlayer = "X";
+      gameOver = false;
+      status.textContent = `Vez do jogador ${currentPlayer}`;
+    }
+
+    criarTabuleiro();
+  </script>
+</body>
+
+</html>
