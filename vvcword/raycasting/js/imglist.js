@@ -1,9 +1,11 @@
 import { stnUrlImgWolf } from "./imglist_wolf.js";
 import { stnUrlImgPlayTime } from "./imglist_playtime.js";
 import { stnUrlImgDoom } from "./imglist_doom.js";
+import { stnUrlImgVVC } from "./imglist_vvc.js";
 import { DadosInimigoPlaytime}	from "./inimigos_playtime.js";
 import { DadosInimigoWolf }	from "./inimigos_wolf.js";
 import { DadosInimigoDoom }	from "./inimigos_doom.js";
+import { DadosInimigoVVC }	from "./inimigos_VVC.js";
 
 function funImgList(nuverso) {
 	let tempImgList;
@@ -18,6 +20,10 @@ function funImgList(nuverso) {
 	}else if(nuverso=="Doom"){
 		tempImgList = stnUrlImgDoom;
 		tempImgList.inimigo = DadosInimigoDoom();
+	
+	}else if(nuverso=="VVC"){
+		tempImgList = stnUrlImgVVC;
+		tempImgList.inimigo = DadosInimigoVVC();
 
 	}else{
 		tempImgList = stnUrlImgWolf;

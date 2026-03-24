@@ -208,7 +208,7 @@ function drawNode(node) {
 
                 if (!w.portal) {
                     // Parede Sólida
-                    if (drawTop < dwrawBottom) {
+                    if (drawTop < drawBottom) {
                        // --- NOVO CÁLCULO DE CLIPPING VERTICAL DA TEXTURA ---
         
                         // 1. Altura total teórica da parede na tela (sem clipping)
@@ -264,126 +264,6 @@ function drawNode(node) {
         }
     });
 }
-/*
-// desenha todas as paredes de um nó (setor) da BSP
-// função grande e complexa; pode ser dividida entre parede/portal e chão
-function drawNode(node) {
-    if (!node || !node.walls) return;
-
-    node.walls.forEach(w => {
-        const sec = w.sector || { floor: 0, ceil: 80 };
-        const next = w.portal ? w.neighbor : null;
-
-        const tx1 = w.x1 - player.x, ty1 = w.y1 - player.y;
-        const tx2 = w.x2 - player.x, ty2 = w.y2 - player.y;
-
-        const x1 = tx1 * Math.cos(-player.dir) - ty1 * Math.sin(-player.dir);
-        const y1 = tx1 * Math.sin(-player.dir) + ty1 * Math.cos(-player.dir);
-        const x2 = tx2 * Math.cos(-player.dir) - ty2 * Math.sin(-player.dir);
-        const y2 = tx2 * Math.sin(-player.dir) + ty2 * Math.cos(-player.dir);
-
-        if (y1 <= 0 && y2 <= 0) return;
-
-        let v1 = [x1, y1], v2 = [x2, y2];
-        const clipZ = 0.15;
-
-        if (v1[1] < clipZ) v1 = [v1[0] + (v2[0] - v1[0]) * (clipZ - v1[1]) / (v2[1] - v1[1]), clipZ];
-        if (v2[1] < clipZ) v2 = [v2[0] + (v1[0] - v2[0]) * (clipZ - v2[1]) / (v1[1] - v2[1]), clipZ];
-
-        let sX1 = Math.floor((v1[0] / v1[1]) * 160 + 160);
-        let sX2 = Math.floor((v2[0] / v2[1]) * 160 + 160);
-
-        if (sX1 >= sX2 || sX2 < 0 || sX1 >= 320) return;
-
-        const wallLen = Math.sqrt((w.x2 - w.x1) ** 2 + (w.y2 - w.y1) ** 2);
-        const eyeZ = player.z + player.eye;
-
-        for (let x = Math.max(0, sX1); x < Math.min(320, sX2); x++) {
-            // 1. T (0 a 1) para a coluna atual entre x1 e x2
-            let t = (x - sX1) / (sX2 - sX1);
-
-            // 2. INTERPOLAÇÃO DE PERSPECTIVA (O segredo do Duke Nukem)
-            // Interpolamos 1/Z linearmente no espaço da tela
-            const invZ = (1.0 / v1[1]) + t * ((1.0 / v2[1]) - (1.0 / v1[1]));
-
-            // Se a parede está atrás do que já foi desenhado como sólido, ignora
-            if (invZ <= 0) continue;
-
-            // Interpolamos U/Z para textura correta
-            const uOverZ = (0 / v1[1]) + t * ((wallLen / v2[1]) - (0 / v1[1]));
-            let u = uOverZ / invZ;
-
-            // 3. CÁLCULO DAS ALTURAS (Y) NA TELA
-            // 160 é a distância focal (FOV). 100 é o centro da tela (Y=200/2)
-            let yTop = 100 - ((sec.ceil - eyeZ) * 160 * invZ);
-            let yBot = 100 - ((sec.floor - eyeZ) * 160 * invZ);
-
-            // Limites de desenho para esta coluna específica
-            const drawTop = Math.max(Math.floor(yTop), upperClip[x]);
-            const drawBottom = Math.min(Math.floor(yBot), lowerClip[x]);
-
-            // --- RENDERIZAÇÃO DO CHÃO (SCANLINE) ---
-            if (yBot < lowerClip[x]) {
-                const floorStart = Math.max(Math.floor(yBot), 0);
-                const floorEnd = lowerClip[x];
-                caoeTeto.renderFloorScanline(x, floorStart, floorEnd, sec.floor, player.dadosChaoteto());
-            }
-
-            // --- RENDERIZAÇÃO DA PAREDE OU PORTAL ---
-            if (!w.portal) {
-                // Parede Normal
-                const tex = textures[w.texIndex];
-                if (tex && tex.complete && drawTop < drawBottom) {
-                    let texX = Math.floor((u % 64) / 64 * tex.width);
-                    ctx.drawImage(tex, texX, 0, 1, tex.height, x, drawTop, 1, drawBottom - drawTop);
-                }
-                
-                // parede sólida bloqueia todo o resto da coluna
-                upperClip[x] = 200;
-                lowerClip[x] = 0;
-                // marca ocluído para evitar travessias desnecessárias no BSP
-                if (!occlusionLine[x]) {
-                    occlusionLine[x] = true;
-                    columnsRendered++;
-                }
-                // (já não há nada visível abaixo)
-            } else if (w.portal && next) {
-                // Portal (Passagem entre setores)
-                let pTop = 100 - ((next.ceil - eyeZ) * 160 * invZ);
-                let pBot = 100 - ((next.floor - eyeZ) * 160 * invZ);
-
-                const portalTop = Math.floor(pTop);
-                const portalBottom = Math.floor(pBot);
-
-                // Parede Superior do Portal (se o teto do vizinho for mais baixo)
-                if (portalTop > drawTop) {
-                    const tex = textures[w.texIndex];
-                    let texX = Math.floor((u % 64) / 64 * tex.width);
-                    ctx.drawImage(tex, texX, 0, 1, tex.height, x, drawTop, 1, portalTop - drawTop);
-                }
-
-                // DEGRAU: Só aparece se o player estiver no setor BAIXO olhando para o ALTO
-                if (next.floor > sec.floor) {
-                    if (portalBottom < drawBottom) {
-                        const tex = textures[w.texIndex];
-                        let texX = Math.floor((u % 64) / 64 * tex.width);
-                        ctx.drawImage(tex, texX, 0, 1, tex.height, x, portalBottom, 1, drawBottom - portalBottom);
-                    }
-                }
-
-                // Atualiza os limites de visão para o portal (janelas do setor vizinho)
-                upperClip[x] = Math.max(upperClip[x], portalTop);
-                lowerClip[x] = Math.min(lowerClip[x], portalBottom);
-                if (upperClip[x] >= lowerClip[x] && !occlusionLine[x]) {
-                    occlusionLine[x] = true;
-                    columnsRendered++;
-                }
-            }
-        }
-    });
-}
-*/
-
 
 // lê as teclas, calcula deslocamento e aplica colisões.
 // movimento e rotação são tratados aqui; este trecho poderia virar
