@@ -27,6 +27,7 @@ async function playBot() {
 	limiteTentBot = limiteTentBot-1;
 	console.log("Jogador: "+turnoatual+"-"+equipes[turnoatual].cor);
 	
+	
 	if(limiteTentBot<=0)
 	{
 		console.log("O jogador "+turnoatual+", limite de jogadas.");

@@ -1,66 +1,80 @@
-function interface(predio, tropas, dominio, movendo) {
+function criaUI() {
+
   const btCriarUnidade = document.getElementById('btCriarUnidade');
   const btCriarCastelo = document.getElementById('btCriarCastelo');
   const btAumentarTropa = document.getElementById('btAumentarTropa');
   const btMoverAtacar = document.getElementById('btMoverAtacar');
   const btMover = document.getElementById('btMover');
-  
-  if (turnoatual !== 1 || pause) {
-    btCriarCastelo.style.display = 'none'; // Esconde a div
-    btAumentarTropa.style.display = 'none'; // Esconde a div
-    btCriarUnidade.style.display = 'none'; // Esconde a div
-    btMoverAtacar.style.display = 'none'; // Esconde a div
-  }else{
-    if (dominio !== 1) {
-      btCriarCastelo.style.display = 'none'; // Esconde a div
-      btAumentarTropa.style.display = 'none'; // Esconde a div
-      btCriarUnidade.style.display = 'none'; // Esconde a div
-      btMoverAtacar.style.display = 'none'; // Esconde a div
-    } else {
+  const spanCasaAtual = document.getElementById('spanCasaAtual');
 
-      if (predio < 4) {
-        btCriarCastelo.style.display = 'block'; // Mostra a div
-      } else {
-        btCriarCastelo.style.display = 'none'; // Esconde a div
-      }
+  return{
+    btCriarUnidade: btCriarUnidade,
+    btCriarCastelo: btCriarCastelo,
+    btAumentarTropa: btAumentarTropa,
+    btMoverAtacar: btMoverAtacar,
+    btMover: btMover,    
+    spanCasaAtual: spanCasaAtual,
+    atualiza : function(turnoatual, pause, predio, tropas, dominio, movendo, y,x) {
+      if (turnoatual !== 1 || pause) {
+        this.btCriarCastelo.style.display = 'none'; // Esconde a div
+        this.btAumentarTropa.style.display = 'none'; // Esconde a div
+        this.btCriarUnidade.style.display = 'none'; // Esconde a div
+        this.btMoverAtacar.style.display = 'none'; // Esconde a div
+      }else{
+        if (dominio !== 1) {
+          this.btCriarCastelo.style.display = 'none'; // Esconde a div
+          this.btAumentarTropa.style.display = 'none'; // Esconde a div
+          this.btCriarUnidade.style.display = 'none'; // Esconde a div
+          this.btMoverAtacar.style.display = 'none'; // Esconde a div
+        } else {
 
-      if (tropas !== 0) {
-        btAumentarTropa.style.display = 'block'; // Mostra a div
-        btMoverAtacar.style.display = 'block'; // Mostra a div
-        btCriarUnidade.style.display = 'none'; // Esconde a div
-      } else {
-        btAumentarTropa.style.display = 'none'; // Esconde a div
-        btMoverAtacar.style.display = 'none'; // Esconde a div
-        btCriarUnidade.style.display = 'block'; // Mostra a div
+          if (predio < 4) {
+            this.btCriarCastelo.style.display = 'block'; // Mostra a div
+          } else {
+            btCriarCastelo.style.display = 'none'; // Esconde a div
+          }
+
+          if (tropas !== 0) {
+            this.btAumentarTropa.style.display = 'block'; // Mostra a div
+            this.btMoverAtacar.style.display = 'block'; // Mostra a div
+            this.btCriarUnidade.style.display = 'none'; // Esconde a div
+          } else {
+            this.btAumentarTropa.style.display = 'none'; // Esconde a div
+            this.btMoverAtacar.style.display = 'none'; // Esconde a div
+            this.btCriarUnidade.style.display = 'block'; // Mostra a div
+          }
+        }
+        if(movendo && turnoatual == 1) {
+          this.btMover.style.display = 'block'; // Mostra a div
+          this.btMoverAtacar.style.display = 'none'; // Esconde a div
+        }else{
+          this.btMover.style.display = 'none'; // Esconde a div
+        }
       }
-    }
-    if(movendo && turnoatual == 1) {
-      btMover.style.display = 'block'; // Mostra a div
-      btMoverAtacar.style.display = 'none'; // Esconde a div
-    }else{
-      btMover.style.display = 'none'; // Esconde a div
+      this.spanCasaAtual.textContent = "y["+y+"],x["+x+"]";
+    },
+    winOpen: function(janela){  
+      //ctx.save();
+      //ctx.drawImage(listImgs.fundopapiro, 0, 0, 862, 420);
+      //ctx.restore();
+
+      // esconder todas as janelas.
+      document.getElementById('divMenuInicial').style.visibility = 'hidden';
+      document.getElementById('divWinMapas').style.visibility = 'hidden';
+      document.getElementById('divWinPause').style.visibility = 'hidden';
+      document.getElementById('divWinHelp').style.visibility = 'hidden';
+      document.getElementById('divWinVitoria').style.visibility = 'hidden';
+      document.getElementById('divWinConfig').style.visibility = 'hidden';
+      // Mostrar apens uma especifica.
+      document.getElementById(janela).style.visibility = 'visible'
     }
   }
 }
 
-
-function winOpen(janela){
-  //ctx.save();
-  //ctx.drawImage(listImgs.fundopapiro, 0, 0, 862, 420);
-  //ctx.restore();
-
-  // esconder todas as janelas.
-  document.getElementById('divMenuInicial').style.visibility = 'hidden';
-  document.getElementById('divWinMapas').style.visibility = 'hidden';
-  document.getElementById('divWinPause').style.visibility = 'hidden';
-  document.getElementById('divWinHelp').style.visibility = 'hidden';
-  document.getElementById('divWinVitoria').style.visibility = 'hidden';
-  
-  // Mostrar apens uma especifica.
-  document.getElementById(janela).style.visibility = 'visible'
-}
+export { criaUI };
 
 
+/*
 function ActionPause() {
   if (pause) {
     pause = false;
@@ -72,10 +86,6 @@ function ActionPause() {
     pause = true;
     interface(0, 0, 0, false)
     document.getElementById('divWinPause').style.visibility = 'visible';
-    
-    
-
-    
     document.getElementById('spanTeritorio1').textContent = equipes[1].totaldominios;
     document.getElementById('spanTeritorio2').textContent = equipes[2].totaldominios;
     document.getElementById('spanTeritorio3').textContent = equipes[3].totaldominios;
@@ -87,10 +97,6 @@ function ActionPause() {
 }
 
 
-/*
-function atualizarInfo(texto) {
-  // Atualiza o texto do span
-  const spanInfo = document.getElementById('spanInfo');
-  spanInfo.textContent = texto;
-}
+
+
 */
