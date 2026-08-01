@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pianinho</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #222;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            text-align: center;
+            margin: 20px;
+        }
+
+        #piano {
+            width: 95%;
+            max-width: 900px;
+            display: flex;
+            justify-content: center;
+            gap: 2px;
+            margin-top: 20px;
+        }
+
+        .tecla {
+            flex: 1;
+            height: 250px;
+            background: white;
+            border: 2px solid #333;
+            border-radius: 0 0 8px 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 15px;
+            color: black;
+            font-weight: bold;
+            user-select: none;
+            transition: 0.05s;
+        }
+
+        .tecla:hover {
+            background: #f0f0f0;
+        }
+
+        .tecla.ativa {
+            transform: translateY(4px);
+            background: #ddd;
+        }
+
+        @media (max-width: 600px) {
+            .tecla {
+                height: 150px;
+                font-size: 12px;
+            }
+        }
+
+        /* painel de Controle */
+
+        .container {
+            background: #333;
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            width: 350px;
+            margin: 15px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #999;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .value-display {
+            color: #007bff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Pianinho 🎹</h1>
+    <p>Use o mouse ou as teclas numéricas 1 a 8</p>
+
+    <div id="piano">
+        <div class="tecla" data-key="1" data-freq="62">1<br>Dó</div>
+        <div class="tecla" data-key="2" data-freq="94">2<br>Ré</div>
+        <div class="tecla" data-key="3" data-freq="130">3<br>Mi</div>
+        <div class="tecla" data-key="4" data-freq="149">4<br>Fá</div>
+        <div class="tecla" data-key="5" data-freq="192">5<br>Sol</div>
+        <div class="tecla" data-key="6" data-freq="240">6<br>Lá</div>
+        <div class="tecla" data-key="7" data-freq="294">7<br>Si</div>
+        <div class="tecla" data-key="8" data-freq="323">8<br>Dó+</div>
+    </div>
+
+    <div class="container">
+        <h2>Painel de Controle</h2>
+
+        <!-- Barra GraveAgudo -->
+        <div class="control-group">
+            <label for="graveAgudoRange">
+                Grave / Agudo:
+                <span id="valGraveAgudo" class="value-display">300</span>
+            </label>
+            <input type="range" id="graveAgudoRange" min="0" max="800" step="1" value="300">
+        </div>
+
+        <!-- Barra AlturaDoSom -->
+        <div class="control-group">
+            <label for="alturaSoSomRange">
+                Altura do Som:
+                <span id="valAlturaSoSom" class="value-display">0.3</span>
+            </label>
+            <input type="range" id="alturaSoSomRange" min="0.1" max="0.9" step="0.1" value="0.3">
+        </div>
+
+        <!-- Barra Duracao -->
+        <div class="control-group">
+            <label for="duracaoRange">
+                Duração:
+                <span id="valDuracao" class="value-display">0.2</span>
+            </label>
+            <input type="range" id="duracaoRange" min="0.1" max="0.9" step="0.1" value="0.2">
+        </div>
+    </div>
+
+    <script>
+
+        // --- VARIÁVEIS GLOBAIS ---
+        window.graveagudo = 300;
+        window.alturaSoSom = 0.3;
+        window.duracao = 0.2;
+
+        // --- REFERÊNCIAS AOS ELEMENTOS DO DOM ---
+        const inputGraveAgudo = document.getElementById('graveAgudoRange');
+        const inputAlturaSoSom = document.getElementById('alturaSoSomRange');
+        const inputDuracao = document.getElementById('duracaoRange');
+
+        const spanGraveAgudo = document.getElementById('valGraveAgudo');
+        const spanAlturaSoSom = document.getElementById('valAlturaSoSom');
+        const spanDuracao = document.getElementById('valDuracao');
+
+        // --- EVENT LISTENERS PARA ATUALIZAR EM TEMPO REAL ---
+        inputGraveAgudo.addEventListener('input', (e) => {
+            window.graveagudo = Number(e.target.value);
+            spanGraveAgudo.textContent = window.graveagudo;
+        });
+
+        inputAlturaSoSom.addEventListener('input', (e) => {
+            window.alturaSoSom = Number(e.target.value);
+            spanAlturaSoSom.textContent = window.alturaSoSom.toFixed(1);
+        });
+
+        inputDuracao.addEventListener('input', (e) => {
+            window.duracao = Number(e.target.value);
+            spanDuracao.textContent = window.duracao.toFixed(1);
+        });
+
+
+        const audioCtx = new AudioContext();
+
+        async function tocaSom(tempFrequency) {
+            //tempFrequency = tempFrequency + 200;
+
+
+            if (audioCtx.state === 'suspended') {
+                await audioCtx.resume();
+            }
+
+
+            let graveagudo = window.graveagudo; //700; // GraveAgudo (de 0 a 800)
+            let alturaSoSom = window.alturaSoSom;//0.3; //Altura do som (de 0.1 a 0.9)
+            let duracao = window.duracao;//0.9 // Duração da nota (de 0.1 a 0.9) 
+            let tempsom2 = 1.1; // 0.1
+            let alturaSoSom2 = 0.1 // Altura do som (de 0.001 / agudo 0.100)
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.frequency.value = tempFrequency + graveagudo;
+            gain.gain.setValueAtTime(alturaSoSom, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(
+                alturaSoSom2,
+                audioCtx.currentTime + tempsom2
+            );
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + duracao);
+        }
+
+        // Estilisa a tecla com movimento.
+        function pressionaTeclaVisual(tecla) {
+            tecla.classList.add('ativa');
+
+            setTimeout(() => {
+                tecla.classList.remove('ativa');
+            }, 100);
+        }
+
+        // Clique nas teclas
+        document.querySelectorAll('.tecla').forEach(tecla => {
+
+            tecla.addEventListener('click', () => {
+                tocaSom(Number(tecla.dataset.freq));
+                pressionaTeclaVisual(tecla);
+            });
+
+        });
+
+        // Teclado numérico e linha superior
+        document.addEventListener('keydown', (event) => {
+
+            const tecla = document.querySelector(
+                `.tecla[data-key="${event.key}"]`
+            );
+
+            if (!tecla) return;
+
+            tocaSom(Number(tecla.dataset.freq));
+            pressionaTeclaVisual(tecla);
+        });
+
+    </script>
+
+</body>
+
+</html>
