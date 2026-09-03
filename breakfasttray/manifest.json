@@ -1,0 +1,20 @@
+{
+  "name": "Breakfast Tray",
+  "short_name": "Breakfast Tray",
+  "description": "Jogo de café da manhã em estilo match-3 para jogar no navegador.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f1df",
+  "theme_color": "#7a4d20",
+  "orientation": "portrait",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./img/mesa_pequena.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

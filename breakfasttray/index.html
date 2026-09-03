@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breakfast Tray</title>
+    <link rel="stylesheet" href="style.css">
+    <meta name="description" content="Breakfast Tray - Um jogo divertido onde você organiza o café da manhã!">
+    <meta name="keywords" content="Breakfast, Tray, Jogo, Organização, Café, Da, Manhã">
+    <meta name="theme-color" content="#7a4d20">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest.json">
+    <link rel="canonical" href="https://vvcestudio.com.br/pt/play/breakfasttray">
+    <link rel="alternate" hreflang="en-US" href="https://vvcestudio.com.br/en/play/breakfasttray">
+</head>
+<body>
+
+     <div class="game-container" id="initial-screen">
+        <header class="ui-header">
+            <h1>Breakfast Tray</h1>
+        </header>
+        <img src="./img/mesa_pequena.png" alt="Café da Manhã" />
+        <button id="play-btn" class="game-btn">JOGAR</button>
+        <main>
+            <div class="game-btn-container">
+                <button id="sound-btn" class="game-btn">🔊</button>
+                <button id="help-btn" class="game-btn">Ajuda</button>
+                <button id="info-btn" class="game-btn">Sobre</button>
+            </div>
+            
+        </main>
+    </div>
+
+     <div class="game-container" id="info-screen" style="display: none;">
+        <header class="ui-header">
+            <h1>Breakfast Tray</h1>
+        </header>
+        <main>
+                <h2>Sobre o Jogo</h2>
+                <div class="game-btn-container">
+                       <p>
+                        Breakfast Tray é um jogo divertido<br/>
+                        onde você organiza o café da manhã! <br/>
+                       <br/>
+                        Autor: Vinicius Valente Coutinho<br/>
+                        Tecnologias utilizadas: HTML5, CSS3, JavaScript (ES6), Canvas API
+                       </p> 
+                </div>
+                <br/>
+                <button id="info-back-btn" class="game-btn">voltar</button>
+
+        </main>
+    </div>
+
+    <div class="game-container" id="help-screen" style="display: none;">
+        <header class="ui-header">
+            <h1>Breakfast Tray</h1>
+        </header>
+        <main>
+                <h2>Ajuda</h2>
+                <div class="game-btn-container">
+                       <p>
+                        O objetivo é combinar peças iguais para ganhar<br/>
+                        pontos e avançar para o próximo nível.<br/>
+                        <br/>
+                        O objetivo é eliminar um número de peças.<br/> 
+                        Você terá um tempo limitado e um número máximo de<br/>
+                        movimentos para completar cada nível.<br/>
+                        <br/>
+                        O jogo detecta combinações horizontais e verticais no tabuleiro.<br/>
+                        - 3 peças iguais: remoção normal;<br/>
+                        - 4 peças iguais: criação de peça especial de linha/coluna;<br/>
+                        - 5 peças iguais ou padrões de combinação mais complexos: <br/>
+                        geração de peça especial de área/bomba conforme a lógica implementada.<br/>
+                        O jogo detecta combinações horizontais e verticais no tabuleiro.<br/>
+                        - 3 peças iguais: remoção normal;<br/>
+                        - 4 peças iguais: criação de peça especial de linha/coluna;<br/>
+                        - 5 peças iguais ou padrões de combinação mais complexos:<br/>
+                        geração de peça especial de área/bomba conforme a lógica implementada.<br/>
+                        <br/>
+                        Divirta-se e boa sorte!
+                       </p>
+                </div>
+                <br/>
+                <button id="help-back-btn" class="game-btn">voltar</button>
+        </main>
+    </div>
+
+    <div class="game-container" id="level-selection" style="display: none;">
+        <header class="ui-header">
+            <h1>Breakfast Tray</h1>
+        </header>
+
+        <main>
+            <div class="game-btn-container">
+                Selecione uma fase e divirta-se!:
+            </div>
+            <div class="galeria" id="level-gallery"></div>
+            <div class="game-btn-container">
+                <button id="level-back-btn" class="game-btn">voltar</button>
+            </div>
+        </main>
+    </div>
+
+    <div class="game-container" id="game-play" style="display: none;">
+        <header class="ui-header">
+            <h1>Breakfast Tray</h1>
+            <div id="stats-panel">
+                <span id="score-display">Pontos: 0</span>
+                <span id="pieces-removed-display">Eliminadas: 0</span>
+                <span id="moves-display">Movimentos: 25</span>
+                <span id="level-display">Nível: 1</span>
+                <span id="time-display">Tempo: 30</span>
+            </div>
+        </header>
+        
+        <main id="canvas-container">
+            <canvas id="gameCanvas" width="600" height="600"></canvas>
+        </main>
+
+        <footer id="ui-footer">
+            <button id="restart-btn" class="game-btn">Reiniciar</button>
+            <button id="shuffle-btn" class="game-btn">Embaralhar</button>
+            <button id="pause-btn" class="game-btn">Pausar</button>
+            <button id="quit-btn" class="game-btn">Desistir</button>
+        </footer>
+    </div>
+
+    <div id="game-modal" class="game-modal hidden">
+        <div class="game-modal__overlay"></div>
+        <div class="game-modal__content">
+            <img id="game-modal-image" class="game-modal__image" src="" alt="" hidden>
+            <p id="game-modal-text">Mensagem</p>
+            <button id="game-modal-ok" class="game-btn">Ok</button>
+        </div>
+    </div>
+
+    <!-- Módulo Principal do Jogo -->
+    <script type="module" src="js/game.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js')
+                    .then(() => console.log('Service Worker registrado com sucesso.'))
+                    .catch((error) => console.error('Falha ao registrar o Service Worker:', error));
+            });
+        }
+    </script>
+</body>
+</html>
