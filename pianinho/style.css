@@ -1,0 +1,191 @@
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #222;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h1 {
+    text-align: center;
+    margin: 20px;
+}
+
+#piano {
+    width: 95%;
+    /*max-width: 900px;*/
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    margin-top: 20px;
+}
+
+.grupo-tecla {
+    flex: 1;
+    position: relative;
+}
+
+.tecla {
+    width: 100%;
+    height: 250px;
+    background: white;
+    border: 2px solid #333;
+    border-radius: 0 0 8px 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 15px;
+    color: black;
+    font-weight: bold;
+    user-select: none;
+    transition: background-color 0.8s ease, transform 0.1s ease;
+    text-align: center;
+}
+
+.tecla-preta {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 40%;
+    height: 40%;
+    background: #111;
+    border: 2px solid #000;
+    border-radius: 0 0 6px 6px;
+    box-shadow: 0 4px 4px rgba(0, 0, 0, 0.4);
+    z-index: 1;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 0.8s ease, transform 0.1s ease;
+}
+
+.tecla-preta.ativa {
+    /*background: #333;*/
+    border: 2px solid #0A0;
+    background: #082;
+    transform: translateY(4px);
+    transition-duration: 0.08s;
+}
+
+.tecla:hover {
+    background: #f0f0f0;
+}
+
+.tecla.ativa {
+    transform: translateY(4px);
+    /*background: #ddd;*/
+    border: 2px solid #0A0;
+    background: #082;
+    transition-duration: 0.08s;
+}
+
+@media (max-width: 600px) {
+    .tecla {
+        height: 150px;
+        font-size: 12px;
+    }
+}
+
+.container {
+    background: #333;
+    color: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    width: 350px;
+    margin: 15px;
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #999;
+}
+
+.control-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+input[type="range"] {
+    width: 100%;
+    cursor: pointer;
+}
+
+.value-display {
+    color: #007bff;
+}
+
+.paineis-container {
+    display: flex;
+    align-items: stretch;
+    gap: 15px;
+    width: 95%;
+    max-width: 1400px;
+    margin: 15px auto;
+}
+
+#PainelDeControle,
+#PainelDeMusicas,
+#PainelDeLog {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0;
+}
+
+#PainelDeLog textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.botao-tocar-musica {
+    width: 45%;
+    padding: 10px;
+    border: 0;
+    border-radius: 6px;
+    /* Gradiente sutil simulando luz vindo de cima */
+    background: linear-gradient(180deg, #1a8cff 0%, #0066d6 100%);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin-bottom: 10px;
+    /* Cria a borda inferior (espessura 3D) e a sombra */
+    box-shadow: 
+        0 4px 0 #004c99,                  /* Base mais escura (volume) */
+        0 6px 12px rgba(0, 0, 0, 0.25),   /* Sombra suave no fundo */
+        inset 0 1px 0 rgba(255, 255, 255, 0.3); /* Brilho sutil na borda superior */
+
+    /* Suaviza a animação ao passar o mouse ou clicar */
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+}
+
+/* Leve destaque ao passar o mouse */
+.botao-tocar-musica:hover {
+    background: linear-gradient(180deg, #3399ff 0%, #0073e6 100%);
+}
+
+/* Efeito de "afundar" ao clicar */
+.botao-tocar-musica:active {
+    transform: translateY(3px); /* Desce o botão */
+    box-shadow: 
+        0 1px 0 #004c99,                  /* Diminui a espessura da base */
+        0 2px 4px rgba(0, 0, 0, 0.25),    /* Sombra mais curta e próxima */
+        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+@media (max-width: 800px) {
+    .paineis-container {
+        flex-direction: column;
+    }
+}
